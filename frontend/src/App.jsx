@@ -26,13 +26,27 @@ import BookPage from './components/BookPage/BookPage';
 import ConfirmBookingPage from './components/ConfirmBookPage/ConfirmBookPage';
 import BookingsPage from './components/BookingsPage/BookingsPage';
 import SelectedBookingPage from './components/SelectedBookingPage/SelectedBookingPage';
+import StaffLogin from './components/StaffLogin/StaffLogin';
+import StaffHome from './components/StaffHome/StaffHome';
 
 function RootLayout() {
   return (
     <>
       <Header />
-      <Outlet className="max-w-7xl mx-auto" />
+      <div className="max-w-7xl mx-auto">
+        <Outlet/>
+      </div>
       <Footer />
+    </>
+  );
+}
+
+function StaffLayout() {
+  return (
+    <>
+    <div className="max-w-7xl mx-auto" dir="ltr">
+      <Outlet />
+    </div>
     </>
   );
 }
@@ -158,6 +172,24 @@ const router = createBrowserRouter([
       },
     ],
   },
+  {
+    path: '/staff',
+    element: <StaffLayout />,
+    children: [
+      {
+        index: true,
+        element: <StaffHome />,
+      },
+      {
+        path: 'login',
+        element: <StaffLogin />,
+      },
+      {
+        path: 'home',
+        element: <StaffHome />,
+      },
+    ]
+  }
 ]);
 
 export default function App() {

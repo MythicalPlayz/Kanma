@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { getAccountContext } from '../../contexts/AccountContext';
 import { useEffect } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faDisplay, faFilm, faLocation, faLocationDot, faTicket, faUsers } from '@fortawesome/free-solid-svg-icons';
+import { faDisplay, faFilm, faLocation, faLocationDot, faTicket, faUsers, faVideo } from '@fortawesome/free-solid-svg-icons';
 
 export default function StaffHome() {
 
@@ -79,6 +79,10 @@ export default function StaffHome() {
         <Link className='p-4 border-2 border-tertiary hover:bg-tertiary group hover:text-white transition-all rounded-2xl flex flex-col justify-center items-center'>
           <FontAwesomeIcon icon={faDisplay}size='8x' className='text-tertiary mb-2 group-hover:text-white' />
           <h2 className='text-tertiary text-2xl group-hover:text-white'>Manage Screens</h2>
+        </Link>
+        <Link className='p-4 border-2 border-tertiary hover:bg-tertiary group hover:text-white transition-all rounded-2xl flex flex-col justify-center items-center'>
+          <FontAwesomeIcon icon={faVideo}size='8x' className='text-tertiary mb-2 group-hover:text-white' />
+          <h2 className='text-tertiary text-2xl group-hover:text-white'>Manage Showtimes</h2>
         </Link>
         <Link className='p-4 border-2 border-tertiary hover:bg-tertiary group hover:text-white transition-all rounded-2xl flex flex-col justify-center items-center'>
           <FontAwesomeIcon icon={faUsers}size='8x' className='text-tertiary mb-2 group-hover:text-white' />

@@ -28,6 +28,10 @@ export default function StaffDeskKiosk() {
   const [selectedMovie, setSelectedMovie] = useState("");
   const [selectedTime, setSelectedTime] = useState("");
 
+  const [showtimeData, setShowtimeData] = useState(null);
+  const [bookedSeats, setBookedSeats] = useState([]);
+  const [seatTypes, setSeatTypes] = useState({});
+
   // time updating
   useEffect(() => {
     const a = setInterval(() => {
@@ -59,8 +63,8 @@ export default function StaffDeskKiosk() {
     setMovieOptions(data.movies);
 
     const cinema = data.cinemas[0].id;
-    const movie = Object.entries(data.movies[cinema])[0][0];
-    const time = data.movies[cinema][movie].times[0].showtimeId;
+    const movie = (data.movies) ? Object.entries(data.movies[cinema])[0][0] : null;
+    const time = (data.movies) ? data.movies[cinema][movie].times[0].showtimeId : null;
     setSelectedCinema(cinema);
     setSelectedMovie(movie);
     setSelectedTime(time);
@@ -99,11 +103,41 @@ export default function StaffDeskKiosk() {
     setSelectedTime(timeId);
   }
 
-  useEffect(() => {
+  const handleLoadShowtimeData = async () => {
     setLoading2(true);
-    setInterval(() => {
-      setLoading2(false);
-    }, 1000);
+    const response = await fetch('/api/staff/loadshowtime', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ showtimeId: selectedTime }),
+    });
+    const isOk = response.ok;
+    if (!isOk) {
+      throw new Error('Failed to load showtime data');
+    }
+    const data = await response.json();
+    setShowtimeData(data.showtime);
+
+    // we format booked seats from [{id,seatCode}] to [seatCode]
+    const formattedBookedSeats = data.bookedSeats.map(seat => seat.seatCode);
+    setBookedSeats(formattedBookedSeats);
+
+    // we format seat types from [{nameEN,code,price,seatColor}] to code: {price:, color: };
+    let formattedSeatTypes = {};
+    data.seatTypes.forEach((seatType) => {
+      formattedSeatTypes[seatType.code] = {
+        price: seatType.price,
+        color: seatType.seatColor
+      };
+    });
+    setSeatTypes(formattedSeatTypes);
+    console.log(data);
+    setLoading2(false);
+  }
+
+  useEffect(() => {
+    handleLoadShowtimeData();
   }, [selectedCinema, selectedMovie, selectedTime]);
 
   return (
@@ -129,12 +163,12 @@ export default function StaffDeskKiosk() {
               </select>
             }
             <h1>Movie:</h1>
-            {selectedCinema && movieOptions[selectedCinema] && 
-            <select name="movieSelect" id="movieSelect" className="w-full p-2 rounded text-black bg-white" onChange={handleMovieChange}>
-              {Object.values(movieOptions?.[selectedCinema]).map((movie) => (
-                <option key={movie.movieId} value={movie.movieId}>{movie.movieName}</option>
-              ))}
-            </select>
+            {selectedCinema && movieOptions[selectedCinema] &&
+              <select name="movieSelect" id="movieSelect" className="w-full p-2 rounded text-black bg-white" onChange={handleMovieChange}>
+                {Object.values(movieOptions?.[selectedCinema]).map((movie) => (
+                  <option key={movie.movieId} value={movie.movieId}>{movie.movieName}</option>
+                ))}
+              </select>
             }
             <h1>Time:</h1>
             <select name="timeSelect" id="timeSelect" className="w-full p-2 rounded text-black bg-white" onChange={handleTimeChange}>
@@ -144,8 +178,63 @@ export default function StaffDeskKiosk() {
             </select>
           </div>
         </div>
-        <div className="w-3/4 h-full flex flex-col justify-center items-center p-4">
+        <div className="w-3/4 h-full flex flex-col justify-center items-center p-4  gap-8">
           {loading2 && <p>Loading...</p>}
+          {showtimeData && <>
+            <p className="w-full h-8 bg-black text-center text-white font-bold flex items-center justify-center">Screen</p>
+            {showtimeData.screen && showtimeData.screen.seatLayout.map((row, rowIndex) => {
+              const rowLetter = String.fromCharCode(65 + rowIndex);
+
+              return (
+                <div key={rowIndex} className="flex gap-8 w-full mx-auto justify-center relative" dir="ltr">
+                  {row.row.map((seats, blockIndex) => {
+                    // Calculate the starting seat number by adding all seats before this section
+                    const startNumber = row.row
+                      .slice(0, blockIndex)
+                      .reduce((sum, count) => sum + count, 0);
+
+                    const seatType = row.seatType;
+                    return (
+                      <div key={blockIndex} className="flex gap-4">
+                        {Array.from({ length: seats }).map((_, seatIdx) => {
+                          const seatNumber = startNumber + seatIdx + 1;
+                          const seatCode = `${rowLetter}${seatNumber}`;
+                          const seatClass = seatTypes[seatType]?.color || 'bg-gray-500';
+                          const isSelected = false //selectedSeats.some(seat => seat.seatCode === seatCode);
+                          const seatClassName = seatClass;
+                          const isBooked = bookedSeats.includes(seatCode);
+
+                          return (
+                            <button
+                              key={seatCode}
+                              id={seatCode}
+                              type="button"
+                              disabled={isBooked}
+                              className={`p-4 w-12 flex justify-center items-center text-white text-sm ${isBooked
+                                ? "bg-gray-500 cursor-not-allowed opacity-75"
+                                : isSelected
+                                  ? "bg-yellow-600 cursor-pointer hover:bg-amber-500"
+                                  : `${seatClassName} cursor-pointer hover:bg-amber-500`
+                                }`}
+                              onClick={() => {
+                                if (!isBooked) handleSeatClick(seatCode, seatType);
+                              }}
+                            >
+                              {isBooked ? "X" : seatCode}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    );
+                  })}
+
+                  {/* Row Letter on the left */}
+                  <div className="absolute top-3 left-0 font-bold text-white">{rowLetter}</div>
+                </div>
+              );
+            })}
+
+          </>}
         </div>
       </div>
 

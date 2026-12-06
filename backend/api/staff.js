@@ -5,6 +5,8 @@ import StaffAccount from "../models/StaffAccount.js";
 import StaffActiveRoles from "../models/StaffActiveRole.js";
 import Cinema from "../models/Cinema.js";
 import Showtime from "../models/Showtime.js";
+import SeatShowTime from "../models/SeatShowTime.js";
+import SeatType from "../models/SeatType.js";
 
 const router = express.Router();
 
@@ -246,4 +248,26 @@ router.post("/kiosk", async (req, res) => {
 
     res.status(200).json(arrangedJson);
 });
+
+// POST /api/staff/loadshowtime
+// gets the showtime data for a specific showtime id plus its booked seats
+router.post('/loadshowtime', async (req, res) => {
+
+    // it is fine to not have an auth here as it is just info
+    const { showtimeId } = req.body;
+    if (!showtimeId || showtimeId.trim() === '') {
+        return res.status(400).json({ error: 'Showtime ID is required' });
+    }
+    const showtime = await Showtime.findById(showtimeId).populate('movie').populate('screen');
+    if (!showtime) {
+        return res.status(404).json({ error: 'Showtime not found' });
+    }
+    const bookedSeats = await SeatShowTime.find({ showtimeId: String(showtime._id) }).select('seatCode').lean();
+    
+
+    const seatTypes = await SeatType.find().select('nameEN code price seatColor').lean();
+
+    res.status(200).json({ showtime, bookedSeats, seatTypes });
+});
+
 export default router;

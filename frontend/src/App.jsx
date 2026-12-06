@@ -28,6 +28,7 @@ import BookingsPage from './components/BookingsPage/BookingsPage';
 import SelectedBookingPage from './components/SelectedBookingPage/SelectedBookingPage';
 import StaffLogin from './components/StaffLogin/StaffLogin';
 import StaffHome from './components/StaffHome/StaffHome';
+import StaffDeskKiosk from './components/StaffDeskKiosk/StaffDeskKiosk';
 
 function RootLayout() {
   return (
@@ -188,6 +189,10 @@ const router = createBrowserRouter([
         path: 'home',
         element: <StaffHome />,
       },
+      {
+        path: 'kiosk',
+        element: <StaffDeskKiosk />
+      }
     ]
   }
 ]);

@@ -2,6 +2,9 @@ import express from "express";
 import Session from "../models/Session.js";
 import Account from "../models/Account.js";
 import StaffAccount from "../models/StaffAccount.js";
+import StaffActiveRoles from "../models/StaffActiveRole.js";
+import Cinema from "../models/Cinema.js";
+import Showtime from "../models/Showtime.js";
 
 const router = express.Router();
 
@@ -79,7 +82,7 @@ router.post("/login", async (req, res) => {
 // sees if the session token is valid and if the account is a staff account
 router.post("/check", async (req, res) => {
     const { token } = req.body;
-    
+
     const session = await Session.findOne({ token: token });
 
     if (!session) {
@@ -102,7 +105,145 @@ router.post("/check", async (req, res) => {
         return res.status(403).json({ message: 'Access denied. Staff account is not active.' });
     }
 
-    res.status(200).json({ message: 'Session token is valid and account is a staff account', user: staffAccount});
+    res.status(200).json({ message: 'Session token is valid and account is a staff account', user: staffAccount });
 });
 
+// POST /api/staff/acess
+// gets the actions and cinemas the user has actions in
+router.post("/access", async (req, res) => {
+    const { token } = req.body;
+    const session = await Session.findOne({ token: token });
+
+    if (!session) {
+        return res.status(401).json({ message: 'Invalid session token' });
+    }
+
+    // check if session is expired
+    if (session.expiresAt < new Date()) {
+        return res.status(401).json({ message: 'Session token has expired' });
+    }
+
+    const staffAccount = await StaffAccount.findOne({ accountId: session.accountId });//.populate('account').populate('cinema');
+
+    if (!staffAccount) {
+        return res.status(403).json({ message: 'Access denied. Not a staff account.' });
+    }
+
+    if (!staffAccount.isActive) {
+        return res.status(403).json({ message: 'Access denied. Staff account is not active.' });
+    }
+
+    const access = await StaffActiveRoles.find({ staffAccountId: staffAccount._id }).populate('role').populate('staffAccount');
+    const cinema = await Cinema.findOne({ id: staffAccount.cinemaId }).select('id nameEN');
+    const allRoles = access.map(role => role.role.role);
+    res.status(200).json({ cinema: cinema, access: allRoles });
+});
+
+// POST /api/staff/kiosk
+// instead of having mutiple checks and apis we have 1 api that handles everything
+// first we check if the user is valid staff
+// then we check if he can access kiosk mode and for which cinemas
+
+router.post("/kiosk", async (req, res) => {
+
+    // first step is to check if the user is valid staff
+    const { token } = req.body;
+    const session = await Session.findOne({ token: token });
+
+    if (!session) {
+        return res.status(401).json({ message: 'Invalid session token' });
+    }
+
+    // check if session is expired
+    if (session.expiresAt < new Date()) {
+        return res.status(401).json({ message: 'Session token has expired' });
+    }
+
+    const staffAccount = await StaffAccount.findOne({ accountId: session.accountId });//.populate('account').populate('cinema');
+
+    if (!staffAccount) {
+        return res.status(403).json({ message: 'Access denied. Not a staff account.' });
+    }
+
+    if (!staffAccount.isActive) {
+        return res.status(403).json({ message: 'Access denied. Staff account is not active.' });
+    }
+    // if we get here, the user is a valid staff member
+
+    // step 2 is to check if he can access kiosk mode and for which cinemas
+    // for permission he needs either ALL or KIOSK
+    const access = (await StaffActiveRoles.find({ staffAccountId: staffAccount._id })).filter(role => role.roleCode === 'ALL' || role.roleCode === 'KIOSK');
+    if (access.length === 0) {
+        return res.status(403).json({ message: 'Access denied. Staff account does not have access to kiosk mode.' });
+    }
+
+    // ok so he can access kiosk mode, now we need to check for which cinemas (if none thats all cinemas)
+    const cinema = await Cinema.findOne({ id: staffAccount.cinemaId })?.select('id nameEN');
+
+    // ok so get all showtimes avilable for that day
+    const today = new Date();
+    const tomorrow = new Date(today.getTime() + 24 * 60 * 60 * 1000);
+    let showtimes;
+    if (cinema) {
+        showtimes = await Showtime.find({ cinemaId: cinema.id, startTime: { $gte: today, $lt: tomorrow } }).sort({ startTime: 1});
+    }
+    else {
+        showtimes = await Showtime.find({ startTime: { $gte: today, $lt: tomorrow } }).sort({ startTime: 1});
+    }
+    // now that it gets the correct showtimes it time to make the return array
+    /**
+     * {
+     * "cinemas": array -> {id,name}
+     * "movies": cinId: {movie: {
+     *      "movieCover": str
+     *      "nameEN": str
+     *      "times": array -> {startTime,type.nameEN}
+     * }}
+     * }
+     */
+    //
+
+
+    let arrangedJson = {}
+
+    if (cinema) {
+        arrangedJson['cinemas'] = [{ id: cinema.id, name: cinema.nameEN }];
+    }
+    else {
+        const cinemas = await Cinema.find().select("id nameEN").lean();
+        arrangedJson['cinemas'] = cinemas.map((cin) => ({
+            id: cin.id,
+            name: cin.nameEN,
+        }));
+    }
+
+
+    for (const cinema of arrangedJson.cinemas) {
+        console.log(showtimes)
+        for (const showtime of showtimes){
+            if (!arrangedJson["movies"])
+                arrangedJson["movies"] = {};
+
+            if (showtime.cinemaId !== cinema.id)
+                continue;
+
+            if (!arrangedJson["movies"][cinema.id])
+                arrangedJson["movies"][cinema.id] = {};
+            if (!arrangedJson["movies"][cinema.id][showtime.movieId])
+                arrangedJson["movies"][cinema.id][showtime.movieId] =
+            {
+                movieId : showtime.movieId,
+                movieCover : showtime?.movie?.posterURL ?? null,
+                movieName : showtime?.movie?.titleEN ?? null,
+                times : []
+            };
+            
+            arrangedJson["movies"][cinema.id][showtime.movieId].times.push({startTime : showtime.startTime, screen: showtime?.screen?.type?.nameEN, showtimeId: showtime._id});
+        }
+    }
+
+    console.log(arrangedJson);
+
+    res.status(200).json(arrangedJson);
+});
 export default router;

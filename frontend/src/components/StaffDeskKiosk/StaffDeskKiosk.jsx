@@ -1,0 +1,155 @@
+import React, { useEffect, useState } from 'react';
+import styles from './StaffDeskKiosk.module.css';
+import { getAccountContext } from '../../contexts/AccountContext';
+import { useNavigate } from 'react-router-dom';
+import LoadingElement from '../LoadingElement/LoadingElement';
+import ErrorElement from '../ErrorElement/ErrorElement';
+
+export default function StaffDeskKiosk() {
+
+  // ok so we need the following things for the kiosk:
+  // system that checks if staff can acess this and see which cinemas he can access
+  // system that updates the movie and time upon value change
+  // system that loads the booked seats
+  // system that communicates with socket.io
+  // system that updates the time
+  // system for actual booking
+
+  var { accessToken, setAccessToken } = getAccountContext();
+  const NavigateTo = useNavigate();
+  const [loading, setLoading] = useState(false);
+  const [loading2, setLoading2] = useState(false);
+  const [error, setError] = useState(false);
+  const [currentTime, setCurrentTime] = useState(new Date().toLocaleTimeString("en-GB", { "hour12": true }));
+
+  const [cinemaOptions, setCinemaOptions] = useState([]);
+  const [movieOptions, setMovieOptions] = useState([]);
+  const [selectedCinema, setSelectedCinema] = useState("");
+  const [selectedMovie, setSelectedMovie] = useState("");
+  const [selectedTime, setSelectedTime] = useState("");
+
+  // time updating
+  useEffect(() => {
+    const a = setInterval(() => {
+      const date = new Date().toLocaleTimeString("en-GB", { "hour12": true });
+      setCurrentTime(date);
+    }, 1000)
+    return () => clearInterval(a);
+  }, []);
+
+  const loadSessionData = async () => {
+    setLoading(true);
+    setError(false);
+    const token = accessToken || localStorage.getItem('accountToken');
+    if (!token)
+      NavigateTo("/staff/login");
+    const response = await fetch('/api/staff/kiosk', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ token }),
+    });
+    const isOk = response.ok;
+    if (!isOk)
+      throw new Error('Session check failed');
+    const data = await response.json();
+    console.log(data);
+    setCinemaOptions(data.cinemas);
+    setMovieOptions(data.movies);
+
+    const cinema = data.cinemas[0].id;
+    const movie = Object.entries(data.movies[cinema])[0][0];
+    const time = data.movies[cinema][movie].times[0].showtimeId;
+    setSelectedCinema(cinema);
+    setSelectedMovie(movie);
+    setSelectedTime(time);
+    setLoading(false);
+  }
+
+  useEffect(() => {
+    loadSessionData();
+  }, []);
+
+  const handleCinemaChange = (e) => {
+    const cinemaId = e.target.value;
+    setSelectedCinema(cinemaId);
+    if (movieOptions[cinemaId]) {
+      const movieId = Object.keys(movieOptions[cinemaId])[0];
+      setSelectedMovie(movieId);
+      if (movieOptions[cinemaId][movieId].times.length > 0) {
+        const timeId = movieOptions[cinemaId][movieId].times[0].showtimeId;
+        setSelectedTime(timeId);
+      }
+    }
+  };
+
+  const handleMovieChange = (e) => {
+    const movieId = e.target.value;
+    setSelectedMovie(movieId);
+    console.log(movieId);
+    if (movieOptions[selectedCinema] && movieOptions[selectedCinema][movieId] && movieOptions[selectedCinema][movieId].times.length > 0) {
+      const timeId = movieOptions[selectedCinema][movieId].times[0].showtimeId;
+      setSelectedTime(timeId);
+    }
+  };
+
+  const handleTimeChange = (e) => {
+    const timeId = e.target.value;
+    setSelectedTime(timeId);
+  }
+
+  useEffect(() => {
+    setLoading2(true);
+    setInterval(() => {
+      setLoading2(false);
+    }, 1000);
+  }, [selectedCinema, selectedMovie, selectedTime]);
+
+  return (
+    <>
+      <div className="bg-primary w-full h-full absolute left-0 top-0 right-0 bottom-0 flex gap-4">
+        {loading && <LoadingElement />}
+        <div className='absolute right-5 top-5 bg-secondary p-4 text-white rounded-2xl uppercase'>{currentTime}</div>
+        <div className="w-1/4 h-full flex flex-col items-start justify-center relative p-4">
+          <div className="absolute bg-gray-200 w-0.5 h-4/5 rounded right-0"></div>
+          <div className="overflow-hidden rounded-xl w-5/6 mx-auto border-tertiary border-2 bg-white">
+            <img src={selectedMovie ? movieOptions[selectedCinema]?.[selectedMovie]?.movieCover : "https://placehold.co/600x900?text=Loading"} alt="Movie Poster" className="aspect-2/3 w-full" />
+          </div>
+          <div className="w-full flex flex-col items-start justify-center p-2 gap-2 mt-4 text-white">
+            <h1>Cinema:</h1>
+            {cinemaOptions.length == 1 &&
+              <select name="cinemaSelect" id="cinemaSelect" className="w-full p-2 rounded text-black bg-white disabled:cursor-not-allowed disabled:text-gray-500" disabled={true}>
+                <option value={cinemaOptions[0].id}>{cinemaOptions[0].name}</option>
+              </select>
+            }
+            {cinemaOptions.length > 1 &&
+              <select name="cinemaSelect" id="cinemaSelect" className="w-full p-2 rounded text-black bg-white" onChange={handleCinemaChange}>
+                {cinemaOptions.map((cinema) => (<option key={cinema.id} value={cinema.id}>{cinema.name}</option>))}
+              </select>
+            }
+            <h1>Movie:</h1>
+            {selectedCinema && movieOptions[selectedCinema] && 
+            <select name="movieSelect" id="movieSelect" className="w-full p-2 rounded text-black bg-white" onChange={handleMovieChange}>
+              {Object.values(movieOptions?.[selectedCinema]).map((movie) => (
+                <option key={movie.movieId} value={movie.movieId}>{movie.movieName}</option>
+              ))}
+            </select>
+            }
+            <h1>Time:</h1>
+            <select name="timeSelect" id="timeSelect" className="w-full p-2 rounded text-black bg-white" onChange={handleTimeChange}>
+              {selectedCinema && selectedMovie && movieOptions[selectedCinema] && movieOptions[selectedCinema][selectedMovie] && movieOptions[selectedCinema][selectedMovie].times.map((time) => (
+                <option key={time.showtimeId} value={time.showtimeId}>{new Date(time.startTime).toLocaleTimeString("en-GB", { "hour12": true })}, {time.screen}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+        <div className="w-3/4 h-full flex flex-col justify-center items-center p-4">
+          {loading2 && <p>Loading...</p>}
+        </div>
+      </div>
+
+    </>
+
+  );
+}

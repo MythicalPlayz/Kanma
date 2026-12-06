@@ -58,9 +58,9 @@ export default function StaffHome() {
   return (
     <div className="w-full flex flex-col items-center justify-start gap-4 p-4 mt-16">
       <h1 className="text-4xl font-bold">Welcome, {staffUser?.account?.FName + ' ' + staffUser?.account?.LName || 'Staff Member'}</h1>
-      <h4 className="text-lg">Your Assigned Cinema: {staffUser?.cinema?.name || 'N/A (All Cinemas)'}</h4>
+      <h4 className="text-lg">Your Assigned Cinema: {staffUser?.cinema?.nameEN || 'N/A (All Cinemas)'}</h4>
       <div className='w-7/8 mx-auto grid grid-cols-3 gap-4'>
-        <Link className='p-4 border-2 border-tertiary hover:bg-tertiary group hover:text-white transition-all rounded-2xl flex flex-col justify-center items-center'>
+        <Link to='/staff/kiosk' className='p-4 border-2 border-tertiary hover:bg-tertiary group hover:text-white transition-all rounded-2xl flex flex-col justify-center items-center'>
           <FontAwesomeIcon icon={faTicket}size='8x' className='text-tertiary mb-2 group-hover:text-white' />
           <h2 className='text-tertiary text-2xl group-hover:text-white'>Kiosk Mode</h2>
         </Link>

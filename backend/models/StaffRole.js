@@ -12,7 +12,7 @@ const StaffRoles = [
 
 import mongoose from "mongoose";
 
-const staffRolesSchema = new mongoose.Schema({
+const staffRoleSchema = new mongoose.Schema({
     role: {
         type: String,
         enum: StaffRoles,
@@ -25,6 +25,6 @@ const staffRolesSchema = new mongoose.Schema({
     },
 });
 
-const StaffRole = mongoose.model("StaffRole", staffRolesSchema);
+const StaffRole = mongoose.model("StaffRole", staffRoleSchema);
 
 export default StaffRole;

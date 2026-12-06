@@ -10,7 +10,7 @@ export default function StaffLogin() {
   var { accessToken, setAccessToken } = getAccountContext();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
-    const NavigateTo = useNavigate();
+  const NavigateTo = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();

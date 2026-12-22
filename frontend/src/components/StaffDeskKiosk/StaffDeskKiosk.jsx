@@ -4,15 +4,17 @@ import { getAccountContext } from '../../contexts/AccountContext';
 import { useNavigate } from 'react-router-dom';
 import LoadingElement from '../LoadingElement/LoadingElement';
 import ErrorElement from '../ErrorElement/ErrorElement';
+import { faTicket } from '@fortawesome/free-solid-svg-icons';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 
 export default function StaffDeskKiosk() {
 
   // ok so we need the following things for the kiosk:
-  // system that checks if staff can acess this and see which cinemas he can access
-  // system that updates the movie and time upon value change
-  // system that loads the booked seats
+  // system that checks if staff can acess this and see which cinemas he can access -D
+  // system that updates the movie and time upon value change -D
+  // system that loads the booked seats -D
   // system that communicates with socket.io
-  // system that updates the time
+  // system that updates the time -D
   // system for actual booking
 
   var { accessToken, setAccessToken } = getAccountContext();
@@ -31,6 +33,10 @@ export default function StaffDeskKiosk() {
   const [showtimeData, setShowtimeData] = useState(null);
   const [bookedSeats, setBookedSeats] = useState([]);
   const [seatTypes, setSeatTypes] = useState({});
+
+  const [selectedSeats, setSelectedSeats] = useState([]);
+
+  const [confirmPage, setConfirmPage] = useState(false);
 
   // time updating
   useEffect(() => {
@@ -137,8 +143,60 @@ export default function StaffDeskKiosk() {
   }
 
   useEffect(() => {
-    handleLoadShowtimeData();
+    if (selectedCinema && selectedMovie && selectedTime) {
+      handleLoadShowtimeData();
+      setSelectedSeats([]); // Clear selected seats when changing cinema, movie, or time
+    }
   }, [selectedCinema, selectedMovie, selectedTime]);
+
+  const handleSeatClick = (seatCode, seatType) => {
+    const isSelected = selectedSeats.some(seat => seat.seatCode === seatCode);
+    if (isSelected) {
+      setSelectedSeats(selectedSeats.filter(seat => seat.seatCode !== seatCode));
+    } else {
+      setSelectedSeats([...selectedSeats, { seatCode, seatType }]);
+    }
+    console.log(selectedSeats);
+  };
+
+  const handleConfirmBooking = async () => {
+    // // Here you would typically send the booking data to your backend
+    // console.log("Booking confirmed for seats:", selectedSeats);
+    // setConfirmPage(false);
+    // setSelectedSeats([]);
+    setLoading(true);
+    try {
+      const response = await fetch('/api/staff/bookseats', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          showtimeId: selectedTime,
+          seats: selectedSeats.map(seat => ({
+            seatCode: seat.seatCode,
+            seatType: seat.seatType
+          })),
+          token: accessToken
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to confirm booking');
+      }
+
+      window.alert('Booking confirmed successfully!');
+      setConfirmPage(false);
+      setSelectedSeats([]);
+      handleLoadShowtimeData(); // Refresh the showtime data to reflect the new bookings
+
+    } catch (error) {
+      console.error('Error confirming booking:', error);
+      window.alert('Error confirming booking. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  }
 
   return (
     <>
@@ -163,7 +221,7 @@ export default function StaffDeskKiosk() {
               </select>
             }
             <h1>Movie:</h1>
-            {selectedCinema && movieOptions[selectedCinema] &&
+            {selectedCinema && movieOptions && movieOptions[selectedCinema] &&
               <select name="movieSelect" id="movieSelect" className="w-full p-2 rounded text-black bg-white" onChange={handleMovieChange}>
                 {Object.values(movieOptions?.[selectedCinema]).map((movie) => (
                   <option key={movie.movieId} value={movie.movieId}>{movie.movieName}</option>
@@ -173,13 +231,14 @@ export default function StaffDeskKiosk() {
             <h1>Time:</h1>
             <select name="timeSelect" id="timeSelect" className="w-full p-2 rounded text-black bg-white" onChange={handleTimeChange}>
               {selectedCinema && selectedMovie && movieOptions[selectedCinema] && movieOptions[selectedCinema][selectedMovie] && movieOptions[selectedCinema][selectedMovie].times.map((time) => (
-                <option key={time.showtimeId} value={time.showtimeId}>{new Date(time.startTime).toLocaleTimeString("en-GB", { "hour12": true })}, {time.screen}</option>
+                <option key={time.showtimeId} value={time.showtimeId}>{new Date(time.startTime).toLocaleTimeString("en-GB", { "day": "numeric", "month": "short", "hour12": true })}, {time.screen}</option>
               ))}
             </select>
           </div>
         </div>
         <div className="w-3/4 h-full flex flex-col justify-center items-center p-4  gap-8">
           {loading2 && <p>Loading...</p>}
+          {!loading2 && !showtimeData && <p className="text-white">No showtime data available.</p>}
           {showtimeData && <>
             <p className="w-full h-8 bg-black text-center text-white font-bold flex items-center justify-center">Screen</p>
             {showtimeData.screen && showtimeData.screen.seatLayout.map((row, rowIndex) => {
@@ -200,7 +259,7 @@ export default function StaffDeskKiosk() {
                           const seatNumber = startNumber + seatIdx + 1;
                           const seatCode = `${rowLetter}${seatNumber}`;
                           const seatClass = seatTypes[seatType]?.color || 'bg-gray-500';
-                          const isSelected = false //selectedSeats.some(seat => seat.seatCode === seatCode);
+                          const isSelected = selectedSeats.some(seat => seat.seatCode === seatCode);
                           const seatClassName = seatClass;
                           const isBooked = bookedSeats.includes(seatCode);
 
@@ -236,8 +295,32 @@ export default function StaffDeskKiosk() {
 
           </>}
         </div>
+        {selectedSeats.length > 0 && (
+          <button className="absolute bottom-5 right-5 bg-tertiary flex justify-center items-center p-4 rounded-lg text-white hover:bg-amber-500 hover:cursor-pointer transition-all" onClick={() => setConfirmPage(true)}>
+            <FontAwesomeIcon icon={faTicket} size="lg"></FontAwesomeIcon>
+          </button>
+        )}
       </div>
-
+      {confirmPage && <div className="absolute top-0 left-0 w-full h-full bg-gray-500/80 flex justify-center items-center">
+        <div className="absolute top-8 bottom-8 left-8 right-8 bg-tertiary grid grid-cols-2 gap-4 p-8 text-white rounded-2xl">
+          <div>
+            <h2 className="text-3xl font-bold">Confirm Booking</h2>
+            <h2 className='text-xl my-2'>Cinema: {cinemaOptions.filter(cinema => cinema.id === selectedCinema)[0]?.name}</h2>
+            <h2 className='text-xl my-2'>Movie: {movieOptions[selectedCinema][selectedMovie]?.movieName}</h2>
+            <h2 className='text-xl my-2'>Showtime: {new Date(movieOptions[selectedCinema] && movieOptions[selectedCinema][selectedMovie] && movieOptions[selectedCinema][selectedMovie].times.filter(time => time.showtimeId === selectedTime)[0].startTime).toLocaleTimeString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true })}</h2>
+            <h2 className='text-2xl my-4'>Selected Seats:</h2>
+            {selectedSeats.map((seat, index) => (
+              <p key={index} className='text-lg my-2'>{seat.seatCode} - {seat.seatType} - {seatTypes[seat.seatType].price.toFixed(2)} EGP</p>
+            ))}
+          </div>
+          <div className="bg-secondary w-full h-full rounded-2xl flex flex-col justify-center items-center gap-4 p-4">
+            <h2 className="text-4xl font-bold">Total Price:</h2>
+            <p className="text-4xl font-bold">{selectedSeats.reduce((total, seat) => total + seatTypes[seat.seatType].price, 0).toFixed(2)} EGP</p>
+            <button className="bg-tertiary p-4 rounded-lg text-white hover:bg-amber-500 hover:cursor-pointer transition-all" onClick={handleConfirmBooking}>Confirm Booking</button>
+            <button className="bg-red-500 p-4 rounded-lg text-red-300 font-bold hover:bg-gray-900 hover:cursor-pointer transition-all" onClick={() => setConfirmPage(false)}>Cancel Booking</button>
+          </div>
+        </div>
+      </div>}
     </>
 
   );

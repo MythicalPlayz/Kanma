@@ -6,6 +6,7 @@ import LoadingElement from '../LoadingElement/LoadingElement';
 import ErrorElement from '../ErrorElement/ErrorElement';
 import { faTicket } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { socket } from '../../socket.js';
 
 export default function StaffDeskKiosk() {
 
@@ -13,9 +14,9 @@ export default function StaffDeskKiosk() {
   // system that checks if staff can acess this and see which cinemas he can access -D
   // system that updates the movie and time upon value change -D
   // system that loads the booked seats -D
-  // system that communicates with socket.io
+  // system that communicates with socket.io -D
   // system that updates the time -D
-  // system for actual booking
+  // system for actual booking -D
 
   var { accessToken, setAccessToken } = getAccountContext();
   const NavigateTo = useNavigate();
@@ -35,7 +36,7 @@ export default function StaffDeskKiosk() {
   const [seatTypes, setSeatTypes] = useState({});
 
   const [selectedSeats, setSelectedSeats] = useState([]);
-
+  const [seatsLoaded, setSeatsLoaded] = useState(false);
   const [confirmPage, setConfirmPage] = useState(false);
 
   // time updating
@@ -111,6 +112,7 @@ export default function StaffDeskKiosk() {
 
   const handleLoadShowtimeData = async () => {
     setLoading2(true);
+    setSeatsLoaded(false);
     const response = await fetch('/api/staff/loadshowtime', {
       method: 'POST',
       headers: {
@@ -140,6 +142,7 @@ export default function StaffDeskKiosk() {
     setSeatTypes(formattedSeatTypes);
     console.log(data);
     setLoading2(false);
+    setSeatsLoaded(true);
   }
 
   useEffect(() => {
@@ -177,7 +180,8 @@ export default function StaffDeskKiosk() {
             seatCode: seat.seatCode,
             seatType: seat.seatType
           })),
-          token: accessToken
+          token: accessToken,
+          socketId: socket.id
         }),
       });
 
@@ -197,6 +201,76 @@ export default function StaffDeskKiosk() {
       setLoading(false);
     }
   }
+
+
+  useEffect(() => {
+    if (!selectedTime || !seatsLoaded) return;
+
+    // server joins room `showtime_${showtimeId}` -> "showtime_123"
+
+    const onConnect = () => {
+      console.log("Socket connected! ID:", socket.id);
+      socket.emit("join_showtime_room", selectedTime);
+    };
+
+    const onSeatsUpdated = (data) => {
+      console.log("Raw seats_updated payload:", data);
+
+      const { action, showtimeId: eventShowtimeId, seats, socketId } = data || {};
+      if (String(eventShowtimeId) !== String(selectedTime)) return;
+
+      // Check if the event is from the current user
+      const isSelf = Boolean(socketId && socket.id && socketId === socket.id);
+      if (isSelf) {
+        console.log("Ignoring seats_updated event from self:", data);
+        return;
+      }
+
+      if (action === "book") {
+        console.log(`Broadcast: seats BOOKED for showtime ${eventShowtimeId}:`, seats);
+
+        // get the filtered selectedSeats that are in the seats array
+        const bookedSelectedSeats = selectedSeats.filter((seat) => seats.includes(seat.seatCode));
+
+        if (bookedSelectedSeats.length > 0) {
+          console.log("Some of your selected seats have been booked by another user:", bookedSelectedSeats);
+        }
+
+        // Remove any of these seats from the selectedSeats state if they were selected
+        setSelectedSeats((prevSelectedSeats) =>
+          prevSelectedSeats.filter((seat) => !seats.includes(seat.seatCode))
+        );
+        console.log(bookedSeats);
+        setBookedSeats((prev) => Array.from(new Set([...prev, ...seats])));
+      } else if (action === "release") {
+        console.log(`Broadcast: seats RELEASED for showtime ${eventShowtimeId}:`, seats);
+
+        const released = new Set(Array.isArray(seats) ? seats : []);
+        setBookedSeats((prev) => prev.filter((seat) => !released.has(seat)));
+      } else {
+        console.log("Broadcast: unknown action:", action, data);
+      }
+    };
+
+    // If already connected when showtimeId changes, join the new room immediately
+    if (socket.connected) {
+      onConnect();
+    }
+
+    socket.on("connect", onConnect);
+    socket.on("seats_updated", onSeatsUpdated);
+
+    if (!socket.connected) {
+      socket.connect();
+    }
+
+    return () => {
+      socket.emit("leave_showtime_room", selectedTime);
+      socket.off("connect", onConnect);
+      socket.off("seats_updated", onSeatsUpdated);
+      socket.disconnect();
+    };
+  }, [selectedTime, seatsLoaded]);
 
   return (
     <>

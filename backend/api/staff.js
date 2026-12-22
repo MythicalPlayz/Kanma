@@ -7,6 +7,7 @@ import Cinema from "../models/Cinema.js";
 import Showtime from "../models/Showtime.js";
 import SeatShowTime from "../models/SeatShowTime.js";
 import SeatType from "../models/SeatType.js";
+import { getIO } from "../socket.js";
 
 const router = express.Router();
 
@@ -187,10 +188,10 @@ router.post("/kiosk", async (req, res) => {
     const tomorrow = new Date(today.getTime() + 24 * 60 * 60 * 1000);
     let showtimes;
     if (cinema) {
-        showtimes = await Showtime.find({ cinemaId: cinema.id, startTime: { $gte: today, $lt: tomorrow } }).sort({ startTime: 1});
+        showtimes = await Showtime.find({ cinemaId: cinema.id, startTime: { $gte: today, $lt: tomorrow } }).sort({ startTime: 1 });
     }
     else {
-        showtimes = await Showtime.find({ startTime: { $gte: today, $lt: tomorrow } }).sort({ startTime: 1});
+        showtimes = await Showtime.find({ startTime: { $gte: today, $lt: tomorrow } }).sort({ startTime: 1 });
     }
     // now that it gets the correct showtimes it time to make the return array
     /**
@@ -222,7 +223,7 @@ router.post("/kiosk", async (req, res) => {
 
     for (const cinema of arrangedJson.cinemas) {
         console.log(showtimes)
-        for (const showtime of showtimes){
+        for (const showtime of showtimes) {
             if (!arrangedJson["movies"])
                 arrangedJson["movies"] = {};
 
@@ -233,14 +234,14 @@ router.post("/kiosk", async (req, res) => {
                 arrangedJson["movies"][cinema.id] = {};
             if (!arrangedJson["movies"][cinema.id][showtime.movieId])
                 arrangedJson["movies"][cinema.id][showtime.movieId] =
-            {
-                movieId : showtime.movieId,
-                movieCover : showtime?.movie?.posterURL ?? null,
-                movieName : showtime?.movie?.titleEN ?? null,
-                times : []
-            };
-            
-            arrangedJson["movies"][cinema.id][showtime.movieId].times.push({startTime : showtime.startTime, screen: showtime?.screen?.type?.nameEN, showtimeId: showtime._id});
+                {
+                    movieId: showtime.movieId,
+                    movieCover: showtime?.movie?.posterURL ?? null,
+                    movieName: showtime?.movie?.titleEN ?? null,
+                    times: []
+                };
+
+            arrangedJson["movies"][cinema.id][showtime.movieId].times.push({ startTime: showtime.startTime, screen: showtime?.screen?.type?.nameEN, showtimeId: showtime._id });
         }
     }
 
@@ -263,7 +264,7 @@ router.post('/loadshowtime', async (req, res) => {
         return res.status(404).json({ error: 'Showtime not found' });
     }
     const bookedSeats = await SeatShowTime.find({ showtimeId: String(showtime._id) }).select('seatCode').lean();
-    
+
 
     const seatTypes = await SeatType.find().select('nameEN code price seatColor').lean();
 
@@ -273,8 +274,8 @@ router.post('/loadshowtime', async (req, res) => {
 // POST /api/staff/bookseats
 // books the seats for a specific showtime id
 router.post('/bookseats', async (req, res) => {
-    const { showtimeId, seats, token } = req.body;
-        // first step is to check if the user is valid staff
+    const { showtimeId, seats, token, socketId } = req.body;
+    // first step is to check if the user is valid staff
     const session = await Session.findOne({ token: token });
 
     if (!session) {
@@ -328,6 +329,19 @@ router.post('/bookseats', async (req, res) => {
         // bookedByStaffId: staffAccount._id
     }));
     await SeatShowTime.insertMany(seatDocs);
+
+    const io = getIO();
+    const tshowtimeId = String(showtime._id);
+    const seatCodes = seatDocs.map((doc) => doc.seatCode).filter(Boolean);
+
+    if (seatCodes.length > 0) {
+        io.to(`showtime_${tshowtimeId}`).emit("seats_updated", {
+            action: "book",
+            showtimeId: tshowtimeId,
+            seats: seatCodes,
+            socketId,
+        });
+    }
 
     res.status(200).json({ message: 'Seats booked successfully' });
 });

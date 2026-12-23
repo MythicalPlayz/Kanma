@@ -8,6 +8,7 @@ import Showtime from "../models/Showtime.js";
 import SeatShowTime from "../models/SeatShowTime.js";
 import SeatType from "../models/SeatType.js";
 import { getIO } from "../socket.js";
+import Booking from "../models/Booking.js";
 
 const router = express.Router();
 
@@ -342,6 +343,25 @@ router.post('/bookseats', async (req, res) => {
             socketId,
         });
     }
+
+    let totalPrice = 0;
+    for (const seat of seats) {
+        const seatTypeText = seat.seatType.toUpperCase();
+        const seatType = await SeatType.findOne({ code: seatTypeText });
+        if (!seatType) {
+            return res.status(400).json({ error: `Seat type ${seat.seatType} not found` });
+        }
+        totalPrice += seatType.price;
+    }
+
+    const newBooking = new Booking({
+        showtimeId,
+        userId: "Staff: " + staffAccount.accountId,
+        seats,
+        status: "confirmed",
+        price: totalPrice
+    });
+    await newBooking.save();
 
     res.status(200).json({ message: 'Seats booked successfully' });
 });

@@ -366,4 +366,38 @@ router.post('/bookseats', async (req, res) => {
     res.status(200).json({ message: 'Seats booked successfully' });
 });
 
+// GET /api/staff/getbookingfromcode/:code
+// gets the booking data for a specific booking code
+router.get('/getbookingfromcode/:code', async (req, res) => {
+    const { code } = req.params;
+
+    if (!code || code.trim() === '') {
+        return res.status(400).json({ error: 'Booking code is required' });
+    }
+
+    // check if booking exists
+    const booking = await Booking.findOne({ code });
+
+    if (!booking) {
+        return res.status(404).json({ error: 'Booking not found' });
+    }
+
+    // check if booking time is within 24 hours of the showtime start time
+    const showtime = await Showtime.findById(booking.showtimeId);
+    const showtimeStartTime = new Date(showtime.startTime);
+    const currentTime = new Date();
+    const timeDifference = showtimeStartTime - currentTime;
+    const hoursDifference = timeDifference / (1000 * 60 * 60);
+    if (hoursDifference > 24) {
+        return res.status(400).json({ error: 'Booking is not within 24 hours of the showtime start time' });
+    }
+    
+    // check also if booking is confirmed
+    if (booking.status !== 'confirmed') {
+        return res.status(400).json({ error: 'Booking is not confirmed' });
+    }
+
+    res.status(200).json(booking);
+});
+
 export default router;

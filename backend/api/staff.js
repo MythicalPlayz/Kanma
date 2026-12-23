@@ -363,13 +363,43 @@ router.post('/bookseats', async (req, res) => {
     });
     await newBooking.save();
 
-    res.status(200).json({ message: 'Seats booked successfully' });
+    res.status(200).json({ message: 'Seats booked successfully', bookingCode: newBooking.code });
 });
 
-// GET /api/staff/getbookingfromcode/:code
+// POST /api/staff/getbookingfromcode/:code
 // gets the booking data for a specific booking code
-router.get('/getbookingfromcode/:code', async (req, res) => {
+router.post('/getbookingfromcode/:code', async (req, res) => {
     const { code } = req.params;
+    const { token } = req.body;
+    // first step is to check if the user is valid staff
+    const session = await Session.findOne({ token: token });
+
+    if (!session) {
+        return res.status(401).json({ message: 'Invalid session token' });
+    }
+
+    // check if session is expired
+    if (session.expiresAt < new Date()) {
+        return res.status(401).json({ message: 'Session token has expired' });
+    }
+
+    const staffAccount = await StaffAccount.findOne({ accountId: session.accountId });//.populate('account').populate('cinema');
+
+    if (!staffAccount) {
+        return res.status(403).json({ message: 'Access denied. Not a staff account.' });
+    }
+
+    if (!staffAccount.isActive) {
+        return res.status(403).json({ message: 'Access denied. Staff account is not active.' });
+    }
+    // if we get here, the user is a valid staff member
+
+    // step 2 is to check if he can access kiosk mode and for which cinemas
+    // for permission he needs either ALL or KIOSK
+    const access = (await StaffActiveRoles.find({ staffAccountId: staffAccount._id })).filter(role => role.roleCode === 'ALL' || role.roleCode === 'KIOSK');
+    if (access.length === 0) {
+        return res.status(403).json({ message: 'Access denied. Staff account does not have access to kiosk mode.' });
+    }
 
     if (!code || code.trim() === '') {
         return res.status(400).json({ error: 'Booking code is required' });

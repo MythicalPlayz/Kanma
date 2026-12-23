@@ -188,8 +188,12 @@ export default function StaffDeskKiosk() {
       if (!response.ok) {
         throw new Error('Failed to confirm booking');
       }
-
-      window.alert('Booking confirmed successfully!');
+      const data = await response.json();
+      console.log('Booking confirmed:', data);
+      const code = data.bookingCode;
+      window.open(`${window.location.origin}/staff/print-ticket/${code}`, '_blank');
+      // window.alert('Booking confirmed successfully!');
+      
       setConfirmPage(false);
       setSelectedSeats([]);
       handleLoadShowtimeData(); // Refresh the showtime data to reflect the new bookings

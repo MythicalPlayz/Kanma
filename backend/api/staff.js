@@ -168,7 +168,9 @@ router.post("/check", async (req, res) => {
         return;
     }
 
-    res.status(200).json({ message: 'Valid staff session', staffAccount });
+    const ExpandedstaffAccount = await StaffAccount.findById(staffAccount._id).populate('account').populate('cinema');
+
+    res.status(200).json({ message: 'Valid staff session', user: ExpandedstaffAccount });
 });
 
 // POST /api/staff/acess

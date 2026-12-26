@@ -46,6 +46,8 @@ function RootLayout() {
 function StaffLayout() {
   return (
     <>
+    <link rel="icon" type="image/png" href="/FavIcon2Kanma.png" />
+    <title>Staff Kanma</title>
     <div className="max-w-7xl mx-auto" dir="ltr">
       <Outlet />
     </div>

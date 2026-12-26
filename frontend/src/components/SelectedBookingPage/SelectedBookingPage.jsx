@@ -146,7 +146,6 @@ export default function SelectedBookingPage() {
                 style: "ticket",
                 color: "#3282b8",
                 text: bookingInfo.code,
-                fontFamily: "Poppins",
               }}
               size={256}
             />
@@ -170,7 +169,6 @@ export default function SelectedBookingPage() {
                 style: "ticket",
                 color: "#3282b8",
                 text: bookingInfo.code,
-                fontFamily: "Poppins",
               }}
               size={384}
             />

@@ -118,9 +118,20 @@ const cleanOrphanSeats = async () => {
     }
 };
 
+const removeExpiredBookings = async () => {
+    const expiredBookings = await Booking.find({ status: 'expired' });
+    if (expiredBookings.length === 0) return;
+
+    const expiredIds = expiredBookings.map((booking) => booking._id);
+    await Booking.deleteMany({ _id: { $in: expiredIds } });
+
+    console.log(`[Clean] Removed ${expiredIds.length} expired booking(s).`);
+}
+
 // Master cleanup runner
 export const runCleanupTasks = async () => {
     await cleanExpiredBookings();
+    await removeExpiredBookings();
     await cleanOrphanSeats();
 };
 

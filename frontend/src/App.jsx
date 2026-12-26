@@ -30,6 +30,7 @@ import StaffLogin from './components/StaffLogin/StaffLogin';
 import StaffHome from './components/StaffHome/StaffHome';
 import StaffDeskKiosk from './components/StaffDeskKiosk/StaffDeskKiosk';
 import PrintTicketPage from './components/PrintTicketPage/PrintTicketPage';
+import StaffScanTicket from './components/StaffScanTicket/StaffScanTicket';
 
 function RootLayout() {
   return (
@@ -199,6 +200,10 @@ const router = createBrowserRouter([
       {
         path: 'print-ticket/:code',
         element: <PrintTicketPage />
+      },
+      {
+        path: 'scan',
+        element: <StaffScanTicket />
       }
     ]
   }

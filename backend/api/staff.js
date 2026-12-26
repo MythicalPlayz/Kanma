@@ -173,7 +173,7 @@ router.post("/check", async (req, res) => {
     res.status(200).json({ message: 'Valid staff session', user: ExpandedstaffAccount });
 });
 
-// POST /api/staff/acess
+// POST /api/staff/access
 // gets the actions and cinemas the user has actions in
 router.post("/access", async (req, res) => {
     const { token } = req.body;
@@ -405,6 +405,34 @@ router.post('/getbookingfromcode/:code', async (req, res) => {
     }
 
     res.status(200).json(booking);
+});
+
+// POST /api/staff/checkCode
+// checks if the booking code is valid
+router.post('/checkCode', async (req, res) => {
+    const { code, token } = req.body;
+    const [isStaff, staffAccount] = await checkStaffAndActions(res, token, ['KIOSK']);
+
+    if (!isStaff) {
+        return;
+    }
+
+    if (!code || code.trim() === '') {
+        return res.status(400).json({ error: 'Booking code is required' });
+    }
+
+    // check if booking exists
+    const booking = await Booking.findOne({ code });
+
+    if (!booking) {
+        return res.status(404).json({ error: 'Booking not found' });
+    }
+
+    if (booking.status !== 'confirmed') {
+        return res.status(400).json({ error: 'Booking is not confirmed' });
+    }
+
+    res.status(200).json({ valid: true });
 });
 
 export default router;

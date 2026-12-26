@@ -64,7 +64,7 @@ export default function StaffHome() {
           <FontAwesomeIcon icon={faTicket}size='8x' className='text-tertiary mb-2 group-hover:text-white' />
           <h2 className='text-tertiary text-2xl group-hover:text-white'>Kiosk Mode</h2>
         </Link>
-        <Link className='p-4 border-2 border-tertiary hover:bg-tertiary group hover:text-white transition-all rounded-2xl flex flex-col justify-center items-center'>
+        <Link to='/staff/scan' className='p-4 border-2 border-tertiary hover:bg-tertiary group hover:text-white transition-all rounded-2xl flex flex-col justify-center items-center'>
           <FontAwesomeIcon icon={faTicket}size='8x' className='text-tertiary mb-2 group-hover:text-white' />
           <h2 className='text-tertiary text-2xl group-hover:text-white'>Self Kiosk Mode</h2>
         </Link>

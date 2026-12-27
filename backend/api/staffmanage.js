@@ -1,0 +1,183 @@
+import express from "express";
+import Session from "../models/Session.js";
+import Account from "../models/Account.js";
+import StaffAccount from "../models/StaffAccount.js";
+import StaffActiveRoles from "../models/StaffActiveRole.js";
+import Cinema from "../models/Cinema.js";
+import Showtime from "../models/Showtime.js";
+import SeatShowTime from "../models/SeatShowTime.js";
+import SeatType from "../models/SeatType.js";
+import Booking from "../models/Booking.js";
+import Poster from "../models/Poster.js";
+
+
+const router = express.Router();
+
+
+const staffCheck = async (res, token) => {
+    // first we get the session from the token
+    const session = await Session.findOne({ token: token });
+
+    if (!session) {
+        res.status(401).json({ message: 'Invalid session token' });
+        return false;
+    }
+
+    // check if session is expired
+    if (session.expiresAt < new Date()) {
+        res.status(401).json({ message: 'Session token has expired' });
+        return false;
+    }
+
+    // check if account is staff
+    const staffAccount = await StaffAccount.findOne({ accountId: session.accountId });
+
+    if (!staffAccount) {
+        res.status(403).json({ message: 'Access denied. Not a staff account.' });
+        return false;
+    }
+
+    // check if staff account is active
+    if (!staffAccount.isActive) {
+        res.status(403).json({ message: 'Access denied. Staff account is not active.' });
+        return false;
+    }
+
+    // if we get here, the user is a valid staff member
+
+    return [true, staffAccount];
+}
+
+const actionCheck = async (res, staffAccount, requiredActions, assignedCinema = null) => {
+
+    // check if staffAccount has the assigned actions
+    const access = (await StaffActiveRoles.find({ staffAccountId: staffAccount._id })).filter(role => requiredActions.includes(role.roleCode) || role.roleCode === 'ALL');
+
+    if (access.length === 0) {
+        res.status(403).json({ message: 'Access denied. Staff account does not have the required actions.' });
+        return false;
+    }
+
+    // if assignedCinema is not null, check if staffAccount has access to that cinema
+    if (assignedCinema) {
+        const assignedStaffCinema = staffAccount.cinemaId;
+        if (assignedStaffCinema !== assignedCinema) {
+            res.status(403).json({ message: 'Access denied. Staff account does not have access to this cinema.' });
+            return false;
+        }
+    }
+
+    return true;
+}
+
+
+const checkStaffAndActions = async (res, token, requiredActions, assignedCinema = null) => {
+
+    const [isStaff, staffAccount] = await staffCheck(res, token);
+
+    if (!isStaff) {
+        return false;
+    }
+
+    const hasActions = await actionCheck(res, staffAccount, requiredActions, assignedCinema);
+
+    if (!hasActions) {
+        return false;
+    }
+
+    return [true, staffAccount];
+}
+
+// All CRUD OPERATIONS
+
+// 1. POSTERS
+
+// GET /api/manage/posters
+// Get all POSTERS
+router.get('/posters', async (req, res) => {
+    const token = req.headers.authorization?.split(' ')[1];
+    const [isStaff, staffAccount] = await checkStaffAndActions(res, token, ['MANAGE_POSTERS']);
+
+    if (!isStaff) {
+        res.status(403).json({ message: 'Access denied. Staff account does not have the required actions.' });
+        return;
+    }
+
+    const poster = await Poster.find();
+    res.json(poster);
+});
+
+// POST /api/manage/posters
+// Create a new POSTER
+router.post('/posters', async (req, res) => {
+    const token = req.headers.authorization?.split(' ')[1];
+    const [isStaff, staffAccount] = await checkStaffAndActions(res, token, ['MANAGE_POSTERS']);
+    if (!isStaff) {
+        res.status(403).json({ message: 'Access denied. Staff account does not have the required actions.' });
+        return;
+    }
+
+    const { posterImage, posterAlt, redirectUrl } = req.body;
+
+    const newPoster = new Poster({
+        posterImage,
+        posterAlt,
+        redirectUrl,
+    });
+
+    await newPoster.save();
+    res.status(201).json(newPoster);
+});
+
+// PUT /api/manage/posters/:id
+// Update a POSTER by ID
+router.put('/posters/:id', async (req, res) => {
+    const token = req.headers.authorization?.split(' ')[1];
+    const [isStaff, staffAccount] = await checkStaffAndActions(res, token, ['MANAGE_POSTERS']);
+
+    if (!isStaff) {
+        res.status(403).json({ message: 'Access denied. Staff account does not have the required actions.' });
+        return;
+    }
+
+    const { id } = req.params;
+    const { posterImage, posterAlt, redirectURL } = req.body;
+
+    const updatedPoster = await Poster.findByIdAndUpdate(id, {
+        posterImage,
+        posterAlt,
+        redirectURL,
+    }, { new: true });
+
+    if (!updatedPoster) {
+        res.status(404).json({ message: 'Poster not found.' });
+        return;
+    }
+
+    res.json(updatedPoster);
+});
+
+// DELETE /api/manage/posters/:id
+// Delete a POSTER by ID
+router.delete('/posters/:id', async (req, res) => {
+    const token = req.headers.authorization?.split(' ')[1];
+    const [isStaff, staffAccount] = await checkStaffAndActions(res, token, ['MANAGE_POSTERS']);
+
+    if (!isStaff) {
+        res.status(403).json({ message: 'Access denied. Staff account does not have the required actions.' });
+        return;
+    }
+
+    const { id } = req.params;
+
+    const deletedPoster = await Poster.findByIdAndDelete(id);
+
+    if (!deletedPoster) {
+        res.status(404).json({ message: 'Poster not found.' });
+        return;
+    }
+
+    res.json({ message: 'Poster deleted successfully.' });
+});
+
+export default router;

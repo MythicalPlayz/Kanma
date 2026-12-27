@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { getAccountContext } from '../../contexts/AccountContext';
 import { useEffect } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faDisplay, faFilm, faLocation, faLocationDot, faTicket, faUsers, faVideo } from '@fortawesome/free-solid-svg-icons';
+import { faBowlFood, faDisplay, faFilm, faLocation, faLocationDot, faRectangleAd, faTicket, faUsers, faVideo } from '@fortawesome/free-solid-svg-icons';
 
 export default function StaffHome() {
 
@@ -68,25 +68,33 @@ export default function StaffHome() {
           <FontAwesomeIcon icon={faTicket}size='8x' className='text-tertiary mb-2 group-hover:text-white' />
           <h2 className='text-tertiary text-2xl group-hover:text-white'>Self Kiosk Mode</h2>
         </Link>
-        <Link className='p-4 border-2 border-tertiary hover:bg-tertiary group hover:text-white transition-all rounded-2xl flex flex-col justify-center items-center'>
+        <Link to='/staff/movies' className='p-4 border-2 border-tertiary hover:bg-tertiary group hover:text-white transition-all rounded-2xl flex flex-col justify-center items-center'>
           <FontAwesomeIcon icon={faFilm}size='8x' className='text-tertiary mb-2 group-hover:text-white' />
           <h2 className='text-tertiary text-2xl group-hover:text-white'>Manage Movies</h2>
         </Link>
-        <Link className='p-4 border-2 border-tertiary hover:bg-tertiary group hover:text-white transition-all rounded-2xl flex flex-col justify-center items-center'>
+        <Link to='/staff/cinemas' className='p-4 border-2 border-tertiary hover:bg-tertiary group hover:text-white transition-all rounded-2xl flex flex-col justify-center items-center'>
           <FontAwesomeIcon icon={faLocationDot}size='8x' className='text-tertiary mb-2 group-hover:text-white' />
           <h2 className='text-tertiary text-2xl group-hover:text-white'>Manage Cinemas</h2>
         </Link>
-        <Link className='p-4 border-2 border-tertiary hover:bg-tertiary group hover:text-white transition-all rounded-2xl flex flex-col justify-center items-center'>
+        <Link to='/staff/screens' className='p-4 border-2 border-tertiary hover:bg-tertiary group hover:text-white transition-all rounded-2xl flex flex-col justify-center items-center'>
           <FontAwesomeIcon icon={faDisplay}size='8x' className='text-tertiary mb-2 group-hover:text-white' />
           <h2 className='text-tertiary text-2xl group-hover:text-white'>Manage Screens</h2>
         </Link>
-        <Link className='p-4 border-2 border-tertiary hover:bg-tertiary group hover:text-white transition-all rounded-2xl flex flex-col justify-center items-center'>
+        <Link to='/staff/showtimes' className='p-4 border-2 border-tertiary hover:bg-tertiary group hover:text-white transition-all rounded-2xl flex flex-col justify-center items-center'>
           <FontAwesomeIcon icon={faVideo}size='8x' className='text-tertiary mb-2 group-hover:text-white' />
           <h2 className='text-tertiary text-2xl group-hover:text-white'>Manage Showtimes</h2>
         </Link>
-        <Link className='p-4 border-2 border-tertiary hover:bg-tertiary group hover:text-white transition-all rounded-2xl flex flex-col justify-center items-center'>
+        <Link to='/staff/users' className='p-4 border-2 border-tertiary hover:bg-tertiary group hover:text-white transition-all rounded-2xl flex flex-col justify-center items-center'>
           <FontAwesomeIcon icon={faUsers}size='8x' className='text-tertiary mb-2 group-hover:text-white' />
           <h2 className='text-tertiary text-2xl group-hover:text-white'>Manage Users</h2>
+        </Link>
+        <Link to='/staff/posters' className='p-4 border-2 border-tertiary hover:bg-tertiary group hover:text-white transition-all rounded-2xl flex flex-col justify-center items-center'>
+          <FontAwesomeIcon icon={faRectangleAd}size='8x' className='text-tertiary mb-2 group-hover:text-white' />
+          <h2 className='text-tertiary text-2xl group-hover:text-white'>Manage Posters</h2>
+        </Link>
+        <Link to='/staff/snacks' className='p-4 border-2 border-tertiary hover:bg-tertiary group hover:text-white transition-all rounded-2xl flex flex-col justify-center items-center'>
+          <FontAwesomeIcon icon={faBowlFood}size='8x' className='text-tertiary mb-2 group-hover:text-white' />
+          <h2 className='text-tertiary text-2xl group-hover:text-white'>Manage Snacks</h2>
         </Link>
       </div>
       <button onClick={handleLogout} className='p-2 border-2 border-red-500 rounded-lg text-red-500 hover:bg-red-500 hover:text-white transition-colors duration-300'>Logout</button>

@@ -16,6 +16,7 @@ import bookingRouter from './api/bookings.js';
 import bankRouter from './bank/bank.js';
 import keyRouter from './api/auth.js';
 import staffRouter from './api/staff.js';
+import staffManageRouter from './api/staffmanage.js';
 import {initSocket} from './socket.js';
 import { generateKeyPair } from './auth/auth.js';
 
@@ -50,6 +51,7 @@ app.use('/api/bookings', bookingRouter);
 app.use('/api/showtimes', showTimeRouter);
 app.use('/api/auth', keyRouter);
 app.use('/api/staff', staffRouter);
+app.use('/api/manage', staffManageRouter);
 app.use('/bank', bankRouter);
 const PORT = 4000;
 httpServer.listen(PORT, () => {

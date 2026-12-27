@@ -31,6 +31,13 @@ import StaffHome from './components/StaffHome/StaffHome';
 import StaffDeskKiosk from './components/StaffDeskKiosk/StaffDeskKiosk';
 import PrintTicketPage from './components/PrintTicketPage/PrintTicketPage';
 import StaffScanTicket from './components/StaffScanTicket/StaffScanTicket';
+import StaffManagePosters from './components/StaffManagePosters/StaffManagePosters';
+import StaffManageSnacks from './components/StaffManageSnacks/StaffManageSnacks';
+import StaffManageCinemas from './components/StaffManageCinemas/StaffManageCinemas';
+import StaffManageMovies from './components/StaffManageMovies/StaffManageMovies';
+import StaffManageShowTimes from './components/StaffManageShowTimes/StaffManageShowTimes';
+import StaffManageScreens from './components/StaffManageScreens/StaffManageScreens';
+import StaffManageUsers from './components/StaffManageUsers/StaffManageUsers';
 
 function RootLayout() {
   return (
@@ -204,6 +211,34 @@ const router = createBrowserRouter([
       {
         path: 'scan',
         element: <StaffScanTicket />
+      },
+      {
+        path: 'posters',
+        element: <StaffManagePosters />
+      },
+      {
+        path: 'snacks',
+        element: <StaffManageSnacks />
+      },
+      {
+        path: 'cinemas',
+        element: <StaffManageCinemas />
+      },
+      {
+        path: 'movies',
+        element: <StaffManageMovies />
+      },
+      {
+        path: 'showtimes',
+        element: <StaffManageShowTimes />
+      },
+      {
+        path: 'screens',
+        element: <StaffManageScreens />
+      },
+      {
+        path: 'users',
+        element: <StaffManageUsers />
       }
     ]
   }

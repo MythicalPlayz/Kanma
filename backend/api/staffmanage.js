@@ -274,4 +274,95 @@ router.delete('/snack-categories/:id', async (req, res) => {
     res.json({ message: 'Snack category deleted successfully.' });
 });
 
+// snack CRUD operations
+
+// GET /api/manage/snacks
+// Get all snacks
+router.get('/snacks', async (req, res) => {
+    const token = req.headers.authorization?.split(' ')[1];
+    const [isStaff, staffAccount] = await checkStaffAndActions(res, token, ['MANAGE_SNACKS']);
+    if (!isStaff) {
+        res.status(403).json({ message: 'Access denied. Staff account does not have the required actions.' });
+        return;
+    }
+
+    const snacks = await Snack.find();
+    res.json(snacks);
+});
+
+// POST /api/manage/snacks
+// Create a new snack
+router.post('/snacks', async (req, res) => {
+    const token = req.headers.authorization?.split(' ')[1];
+    const [isStaff, staffAccount] = await checkStaffAndActions(res, token, ['MANAGE_SNACKS']);
+    if (!isStaff) {
+        res.status(403).json({ message: 'Access denied. Staff account does not have the required actions.' });
+        return;
+    }
+
+    const { nameEN, nameAR, category, price, image } = req.body;
+
+    const newSnack = new Snack({
+        nameEN,
+        nameAR,
+        category,
+        price,
+        image,
+    });
+
+    await newSnack.save();
+    res.status(201).json(newSnack);
+});
+
+// PUT /api/manage/snacks/:id
+// Update a snack by ID
+router.put('/snacks/:id', async (req, res) => {
+    const token = req.headers.authorization?.split(' ')[1];
+    const [isStaff, staffAccount] = await checkStaffAndActions(res, token, ['MANAGE_SNACKS']);
+    if (!isStaff) {
+        res.status(403).json({ message: 'Access denied. Staff account does not have the required actions.' });
+        return;
+    }
+
+    const { id } = req.params;
+    const { nameEN, nameAR, category, price, image } = req.body;
+
+    const updatedSnack = await Snack.findByIdAndUpdate (id, {
+        nameEN,
+        nameAR,
+        category,
+        price,
+        image,
+    }, { after: true });
+
+    if (!updatedSnack) {
+        res.status(404).json({ message: 'Snack not found.' });
+        return;
+    }
+
+    res.json(updatedSnack);
+});
+
+// DELETE /api/manage/snacks/:id
+// Delete a snack by ID
+router.delete('/snacks/:id', async (req, res) => {
+    const token = req.headers.authorization?.split(' ')[1];
+    const [isStaff, staffAccount] = await checkStaffAndActions(res, token, ['MANAGE_SNACKS']);
+    if (!isStaff) {
+        res.status(403).json({ message: 'Access denied. Staff account does not have the required actions.' });
+        return;
+    }
+
+    const { id } = req.params;
+
+    const deletedSnack = await Snack.findByIdAndDelete(id);
+
+    if (!deletedSnack) {
+        res.status(404).json({ message: 'Snack not found.' });
+        return;
+    }
+
+    res.json({ message: 'Snack deleted successfully.' });
+});
+
 export default router;

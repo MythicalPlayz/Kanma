@@ -24,6 +24,7 @@ export default function StaffManageSnacks() {
   const [mode, setMode] = useState(0); // 0: nothing , 1: edit, 2: create
   const [selecetedCategory, setSelectedCategory] = useState(0); // 0 snacks, 1 categories
   const [selectedSCFAIcon, setSelectedSCFAIcon] = useState(faBowlFood); // Default icon for new snack category
+  const [activePoster, setActivePoster] = useState("");
   var { accessToken, setAccessToken } = getAccountContext();
 
   const getSnacksCategories = async () => {
@@ -134,10 +135,131 @@ export default function StaffManageSnacks() {
     }
   }
 
+  ////////////////////
+
+
+  const getSnacks = async () => {
+    try {
+      const response = await fetch('/api/manage/snacks', {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          "Authorization": `Bearer ${accessToken}`
+        },
+      });
+      const data = await response.json();
+      console.log('Fetched snacks:', data);
+      setSnacks(data);
+    } catch (error) {
+      console.error('Error fetching snacks:', error);
+    }
+  };
+
+  const newSnack = async (snack) => {
+    try {
+      const response = await fetch('/api/manage/snacks', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          "Authorization": `Bearer ${accessToken}`
+        },
+        body: JSON.stringify(snack),
+      });
+      const data = await response.json();
+      console.log('Created new snack:', data);
+      alert('New snack created successfully!');
+      getSnacks(); // Refresh the list after creating a new snack
+    } catch (error) {
+      console.error('Error creating new snack:', error);
+    }
+  };
+
+  const updateSnack = async (snack, snackID) => {
+    try {
+      const response = await fetch(`/api/manage/snacks/${snackID}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          "Authorization": `Bearer ${accessToken}`
+        },
+        body: JSON.stringify(snack),
+      });
+      const data = await response.json();
+      console.log('Updated snack:', data);
+      alert('Snack updated successfully!');
+      getSnacks(); // Refresh the list after updating a snack
+    } catch (error) {
+      console.error('Error updating snack:', error);
+    }
+  };
+
+  const deleteSnack = async (snackID) => {
+    try {
+      const response = await fetch(`/api/manage/snacks/${snackID}`, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          "Authorization": `Bearer ${accessToken}`
+        },
+      });
+      const data = await response.json();
+      console.log('Deleted snack:', data);
+      alert('Snack deleted successfully!');
+      getSnacks(); // Refresh the list after deleting a snack
+    } catch (error) {
+      console.error('Error deleting snack:', error);
+    }
+  };
+
+  const changePosterImage = (event) => {
+    const newPosterImage = document.getElementById('snackImage').value;
+    const posterImageElement = document.getElementById('poster-image');
+    posterImageElement.src = newPosterImage;
+  }
+
+  const getSnackFormData = () => {
+    const form = document.getElementById('snackForm');
+    const formData = {
+      nameEN: form.querySelector('input[name="snackNameEN"]').value,
+      nameAR: form.querySelector('input[name="snackNameAR"]').value,
+      category: form.querySelector('select[name="snackCategory"]').value,
+      price: parseFloat(form.querySelector('input[name="snackPrice"]').value),
+      image: form.querySelector('input[name="snackImage"]').value
+    };
+    return formData;
+  }
+
+  const handleSnackFormSubmit = (event) => {
+    event.preventDefault();
+    const formData = getSnackFormData();
+
+    if (mode === 2) {
+      newSnack(formData);
+    }
+    else if (mode === 1) {
+      const snackID = snacks[activeSnack]._id;
+      updateSnack(formData, snackID);
+    }
+    setMode(0);
+  }
+
+  const handleDeleteSnack = () => {
+    if (activeSnack !== -1) {
+      const snackID = snacks[activeSnack]._id;
+      // Confirm deletion with the user
+      const confirmDelete = window.confirm(`Are you sure you want to delete the snack?`);
+      if (confirmDelete) {
+        deleteSnack(snackID);
+        setMode(0);
+      }
+    }
+  }
+
 
 
   useEffect(() => {
     getSnacksCategories();
+    getSnacks();
   }, []);
 
   return (
@@ -152,7 +274,43 @@ export default function StaffManageSnacks() {
         </button>
       </div>
       <div className="w-full h-0.5 bg-gray-200"></div>
-      {selecetedCategory === 0 && mode === 0 && <></>}
+      {selecetedCategory === 0 && mode === 0 &&
+        <div className="w-full">
+          <button className="bg-blue-400 text-white p-2 mx-auto w-full rounded-lg hover:bg-blue-500 transition-all hover:cursor-pointer my-4" onClick={() => { setMode(2); setSelectedCategory(0); setActiveSnack(-1); }}>
+            Create Snack
+          </button>
+          <table className="w-full rounded-3xl border-collapse overflow-hidden">
+            <thead className="w-full bg-gray-200">
+              <tr className="w-full items-center gap-2 px-2">
+                <th className="p-2 text-center">Image</th>
+                <th className="p-2 text-center">Name (English)</th>
+                <th className="p-2 text-center">Name (Arabic)</th>
+                <th className="p-2 text-center">Category</th>
+                <th className="p-2 text-center">Price</th>
+                <th className="p-2 text-center">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="">
+              {snacks.map((snack, index) => (
+                <tr key={index} className="w-full px-2 items-center gap-2 odd:bg-gray-100 even:bg-gray-200">
+                  <td className="p-2 text-center flex justify-center items-center">
+                    <img src={snack.image} alt={snack.nameEN} className="w-16 h-16 object-cover rounded-2xl" />
+                  </td>
+                  <td className="p-2 text-center">{snack.nameEN}</td>
+                  <td className="p-2 text-center font-cairo">{snack.nameAR}</td>
+                  <td className="p-2 text-center">{snack.category}</td>
+                  <td className="p-2 text-center">
+                    {snack.price.toFixed(2)} EGP
+                  </td>
+                  <td className="p-2 text-center">
+                    <button className="bg-blue-400 text-white p-2 rounded-lg hover:bg-blue-500 transition-all hover:cursor-pointer" onClick={() => { setMode(1); setSelectedCategory(0); setActiveSnack(index); }}><FontAwesomeIcon icon={faPencil} /></button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+        </div>}
       {selecetedCategory === 1 && mode === 0 &&
         <div className="w-full">
           <button className="bg-blue-400 text-white p-2 mx-auto w-full rounded-lg hover:bg-blue-500 transition-all hover:cursor-pointer my-4" onClick={() => { setMode(2); setSelectedCategory(1); setActiveSnackCategory(-1); setSelectedSCFAIcon(faBowlFood); }}>
@@ -162,8 +320,8 @@ export default function StaffManageSnacks() {
             <thead className="w-full bg-gray-200">
               <tr className="w-full items-center gap-2 px-2">
                 <th className="p-2 text-center">ID</th>
-                <th className="p-2 text-center">NameEN</th>
-                <th className="p-2 text-center">NameAR</th>
+                <th className="p-2 text-center">Name (English)</th>
+                <th className="p-2 text-center">Name (Arabic)</th>
                 <th className="p-2 text-center">Icon</th>
                 <th className="p-2 text-center">Actions</th>
               </tr>
@@ -178,7 +336,7 @@ export default function StaffManageSnacks() {
                     <FontAwesomeIcon icon={fontAwesomeIcons[category.faIcon]} />
                   </td>
                   <td className="p-2 text-center">
-                    <button className="bg-blue-400 text-white p-2 rounded-lg hover:bg-blue-500 transition-all hover:cursor-pointer" onClick={() => { setMode(1); setSelectedCategory(1); setActiveSnackCategory(index); setSelectedSCFAIcon(fontAwesomeIcons[snacksCategories[index].faIcon]); }}><FontAwesomeIcon icon={faPencil}/></button>
+                    <button className="bg-blue-400 text-white p-2 rounded-lg hover:bg-blue-500 transition-all hover:cursor-pointer" onClick={() => { setMode(1); setSelectedCategory(1); setActiveSnackCategory(index); setSelectedSCFAIcon(fontAwesomeIcons[snacksCategories[index].faIcon]); }}><FontAwesomeIcon icon={faPencil} /></button>
                   </td>
                 </tr>
               ))}
@@ -186,7 +344,39 @@ export default function StaffManageSnacks() {
           </table>
 
         </div>}
-      {mode !== 0 && selecetedCategory === 0 && <></>}
+      {mode !== 0 && selecetedCategory === 0 && <>
+        <div className="absolute bottom-0 left-0 right-0 top-0 bg-gray-100/75 flex justify-center items-center">
+          <div className="bg-white w-1/2 h-full relative flex flex-col justify-start items-center gap-4 px-4 py-8">
+            <h2 className="text-2xl font-bold text-center">{mode === 2 ? 'Create New Snack' : 'Edit Snack'}</h2>
+            <div className='w-5/6 h-2/5 bg-gray-500 overflow-hidden'>
+              <img id="poster-image" src={activeSnack !== -1 ? snacks[activeSnack].image : ''} alt='Snack Poster' className='w-full h-full object-contain' />
+            </div>
+            <form action="" id="snackForm" className='w-5/6 flex flex-col gap-2'>
+              <p>Snack Image</p>
+              <input type="text" name="snackImage" id="snackImage" className='w-full border-2 border-gray-300 rounded-lg p-2 disabled:cursor-not-allowed disabled:bg-gray-200' onChange={changePosterImage} defaultValue={activeSnack !== -1 ? snacks[activeSnack].image : ''} />
+              <p>Snack Name (EN)</p>
+              <input type="text" name="snackNameEN" className='w-full border-2 border-gray-300 rounded-lg p-2' defaultValue={activeSnack !== -1 ? snacks[activeSnack].nameEN : ''} />
+              <p>Snack Name (AR)</p>
+              <input type="text" name="snackNameAR" className='w-full border-2 border-gray-300 rounded-lg p-2 font-cairo' defaultValue={activeSnack !== -1 ? snacks[activeSnack].nameAR : ''} />
+              <p>Category</p>
+              <select name="snackCategory" className='w-full border-2 border-gray-300 rounded-lg p-2' defaultValue={activeSnack !== -1 ? snacks[activeSnack].category : ''}>
+                {snacksCategories.map((category, index) => (
+                  <option key={index} value={category.id}>
+                    {category.nameEN}
+                  </option>
+                ))}
+              </select>
+              <p>Price</p>
+              <input type="number" name="snackPrice" className='w-full border-2 border-gray-300 rounded-lg p-2' min={0} defaultValue={activeSnack !== -1 ? snacks[activeSnack].price : 0} />
+              <button type="submit" className='w-full bg-blue-400 text-white p-2 rounded-lg hover:bg-blue-500 hover:cursor-pointer transition-all' onClick={handleSnackFormSubmit}>{mode === 2 ? 'Create Snack' : 'Update Snack'}</button>
+              {mode === 1 && (
+                <button type="button" className='w-full bg-red-400 text-white p-2 rounded-lg hover:bg-red-500 hover:cursor-pointer transition-all' onClick={handleDeleteSnack}>Delete Snack</button>
+              )}
+            </form>
+            <button onClick={() => { setMode(0); }} className="absolute top-4 right-4 w-10 h-10 font-bold text-white hover:text-gray-700 hover:cursor-pointer bg-red-500 rounded-full">X</button>
+          </div>
+        </div>
+      </>}
       {mode !== 0 && selecetedCategory === 1 && <>
         <div className="absolute bottom-0 left-0 right-0 top-0 bg-gray-100/75 flex justify-center items-center">
           <div className="bg-white w-1/2 relative flex flex-col justify-start items-center gap-4 px-4 py-8">
@@ -215,27 +405,6 @@ export default function StaffManageSnacks() {
           </div>
         </div>
       </>}
-      {/* {mode !== 0 && (<div className="absolute bottom-0 left-0 right-0 top-0 bg-gray-100/75 flex justify-center items-center">
-        <div className="bg-white w-1/2 h-5/6 relative flex flex-col justify-start items-center gap-4 px-4 py-8">
-          <h2 className="text-2xl font-bold text-center">{mode === 0 ? 'Create New Poster' : 'Edit Poster'}</h2>
-          <div className='w-5/6 h-2/5 bg-gray-500 overflow-hidden'>
-            <img id="poster-image" src={activePoster !== -1 ? posters[activePoster].posterImage : ''} alt={activePoster !== -1 ? posters[activePoster].posterAlt : ''} className='w-full h-full object-contain' />
-          </div>
-          <form action="" className='w-5/6 flex flex-col gap-2'>
-            <p>Poster URL</p>
-            <input type="text" name="posterUrl" className='w-full border-2 border-gray-300 rounded-lg p-2' defaultValue={activePoster !== -1 ? posters[activePoster].posterImage : ''} onChange={changePosterImage} />
-            <p>Poster Alt Text</p>
-            <input type="text" name="posterAlt" className='w-full border-2 border-gray-300 rounded-lg p-2' defaultValue={activePoster !== -1 ? posters[activePoster].posterAlt : ''} />
-            <p>Poster Redirect URL</p>
-            <input type="text" name="posterRedirectUrl" className='w-full border-2 border-gray-300 rounded-lg p-2' defaultValue={activePoster !== -1 ? posters[activePoster].redirectURL : ''} />
-            <button type="submit" className='w-full bg-blue-400 text-white p-2 rounded-lg hover:bg-blue-500 transition-all' onClick={handleFormSubmit}>{mode === 2 ? 'Create Poster' : 'Update Poster'}</button>
-            {mode === 1 && (
-              <button type="button" className='w-full bg-red-400 text-white p-2 rounded-lg hover:bg-red-500 transition-all' onClick={handleDeletePoster}>Delete Poster</button>
-            )}
-          </form>
-          <button onClick={() => { setMode(0); }} className="absolute top-4 right-4 w-10 h-10 font-bold text-white hover:text-gray-700 bg-red-500 rounded-full">X</button>
-        </div>
-      </div>)} */}
     </div>
   );
 }

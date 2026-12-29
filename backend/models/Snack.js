@@ -3,12 +3,6 @@ import crypto from "crypto";
 
 const snackSchema = new mongoose.Schema(
     {
-        _id: {
-            type: String,
-            default: () => crypto.randomUUID(),
-            lowercase: true,
-            trim: true
-        },
         nameEN: {
             type: String,
             trim: true,

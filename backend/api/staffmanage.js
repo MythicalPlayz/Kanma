@@ -9,6 +9,8 @@ import SeatShowTime from "../models/SeatShowTime.js";
 import SeatType from "../models/SeatType.js";
 import Booking from "../models/Booking.js";
 import Poster from "../models/Poster.js";
+import Snack from "../models/Snack.js";
+import SnackCategory from "../models/SnackCategory.js";
 
 
 const router = express.Router();
@@ -178,6 +180,98 @@ router.delete('/posters/:id', async (req, res) => {
     }
 
     res.json({ message: 'Poster deleted successfully.' });
+});
+
+
+// 2. SNACKS & SNACK CATEGORIES
+
+// category CRUD operations
+
+// GET /api/manage/snack-categories
+// Get all snack categories
+router.get('/snack-categories', async (req, res) => {
+    const token = req.headers.authorization?.split(' ')[1];
+    const [isStaff, staffAccount] = await checkStaffAndActions(res, token, ['MANAGE_SNACKS']);
+    if (!isStaff) {
+        res.status(403).json({ message: 'Access denied. Staff account does not have the required actions.' });
+        return;
+    }
+
+    const snackCategories = await SnackCategory.find();
+    res.json(snackCategories);
+});
+
+// POST /api/manage/snack-categories
+// Create a new snack category
+router.post('/snack-categories', async (req, res) => {
+    const token = req.headers.authorization?.split(' ')[1];
+    const [isStaff, staffAccount] = await checkStaffAndActions(res, token, ['MANAGE_SNACKS']);
+    if (!isStaff) {
+        res.status(403).json({ message: 'Access denied. Staff account does not have the required actions.' });
+        return;
+    }
+
+    const {id, nameEN, nameAR, faIcon } = req.body;
+
+    const newSnackCategory = new SnackCategory({
+        id,
+        nameEN,
+        nameAR,
+        faIcon,
+    });
+
+    await newSnackCategory.save();
+    res.status(201).json(newSnackCategory);
+});
+
+// PUT /api/manage/snack-categories/:id
+// Update a snack category by ID
+router.put('/snack-categories/:id', async (req, res) => {
+    const token = req.headers.authorization?.split(' ')[1];
+    const [isStaff, staffAccount] = await checkStaffAndActions(res, token, ['MANAGE_SNACKS']);
+
+    if (!isStaff) {
+        res.status(403).json({ message: 'Access denied. Staff account does not have the required actions.' });
+        return;
+    }
+
+    const { id } = req.params;
+    const { nameEN, nameAR, faIcon } = req.body;
+
+    const updatedSnackCategory = await SnackCategory.findOneAndUpdate({ id: id }, {
+        nameEN,
+        nameAR,
+        faIcon,
+    }, {after: true });
+
+    if (!updatedSnackCategory) {
+        res.status(404).json({ message: 'Snack category not found.' });
+        return;
+    }
+
+    res.json(updatedSnackCategory);
+});
+
+// DELETE /api/manage/snack-categories/:id
+// Delete a snack category by ID
+router.delete('/snack-categories/:id', async (req, res) => {
+    const token = req.headers.authorization?.split(' ')[1];
+    const [isStaff, staffAccount] = await checkStaffAndActions(res, token, ['MANAGE_SNACKS']);
+    if (!isStaff) {
+        res.status(403).json({ message: 'Access denied. Staff account does not have the required actions.' });
+        return;
+    }
+
+    const { id } = req.params;
+
+    const deletedSnackCategory = await SnackCategory.findOneAndDelete({ id: id });
+
+    if (!deletedSnackCategory) {
+        res.status(404).json({ message: 'Snack category not found.' });
+        return;
+    }
+
+    res.json({ message: 'Snack category deleted successfully.' });
 });
 
 export default router;

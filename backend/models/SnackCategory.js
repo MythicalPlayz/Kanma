@@ -3,9 +3,10 @@ import crypto from "crypto";
 
 export const snackCategorySchema = new mongoose.Schema(
     {
-        _id: {
+        id: {
             type: String,
-            default: () => crypto.randomUUID(),
+            required: true,
+            unique: true,
             lowercase: true,
             trim: true
         },

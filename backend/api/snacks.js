@@ -21,7 +21,7 @@ router.get('/', async (req, res) => {
 
         let categorizedSnacks = [];
         for (let category of categories) {
-            const snacksInCategory = snacks.filter(snack => snack.category === category._id);
+            const snacksInCategory = snacks.filter(snack => snack.category === category.id);
             categorizedSnacks.push({
                 category,
                 snacks: snacksInCategory

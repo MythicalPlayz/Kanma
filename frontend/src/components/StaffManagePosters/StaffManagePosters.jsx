@@ -177,7 +177,7 @@ export default function StaffManagePosters() {
               <button type="button" className='w-full bg-red-400 text-white p-2 rounded-lg hover:bg-red-500 transition-all' onClick={handleDeletePoster}>Delete Poster</button>
             )}
           </form>
-          <button onClick={() => { setMode(0); }} className="absolute top-4 right-4 w-10 h-10 font-bold text-white hover:text-gray-700 bg-red-500 rounded-full">X</button>
+          <button onClick={() => { setMode(0); }} className="absolute top-4 right-4 w-10 h-10 font-bold text-white hover:text-gray-700 hover:cursor-pointer bg-red-500 rounded-full">X</button>
         </div>
       </div>)}
     </div>

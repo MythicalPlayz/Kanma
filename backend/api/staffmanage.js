@@ -365,4 +365,98 @@ router.delete('/snacks/:id', async (req, res) => {
     res.json({ message: 'Snack deleted successfully.' });
 });
 
+// 3. Cinemas
+
+// GET /api/manage/cinemas
+// Get all cinemas
+router.get('/cinemas', async (req, res) => {
+    const token = req.headers.authorization?.split(' ')[1];
+    const [isStaff, staffAccount] = await checkStaffAndActions(res, token, ['MANAGE_CINEMAS']);
+    if (!isStaff) {
+        res.status(403).json({ message: 'Access denied. Staff account does not have the required actions.' });
+        return;
+    }
+
+    const cinemas = await Cinema.find();
+    res.json(cinemas);
+});
+
+// POST /api/manage/cinemas
+// Create a new cinema
+router.post('/cinemas', async (req, res) => {
+    const token = req.headers.authorization?.split(' ')[1];
+    const [isStaff, staffAccount] = await checkStaffAndActions(res, token, ['MANAGE_CINEMAS']);
+    if (!isStaff) {
+        res.status(403).json({ message: 'Access denied. Staff account does not have the required actions.' });
+        return;
+    }
+
+    const {id, nameEN, nameAR, addressEN, addressAR, googleMapsLink, image } = req.body;
+
+    const newCinema = new Cinema({
+        id,
+        nameEN,
+        nameAR,
+        addressEN,
+        addressAR,
+        googleMapsLink,
+        image,
+    });
+
+    await newCinema.save();
+    res.status(201).json(newCinema);
+});
+
+// PUT /api/manage/cinemas/:id
+// Update a cinema by ID
+router.put('/cinemas/:id', async (req, res) => {
+    const token = req.headers.authorization?.split(' ')[1];
+    const [isStaff, staffAccount] = await checkStaffAndActions(res, token, ['MANAGE_CINEMAS']);
+
+    if (!isStaff) {
+        res.status(403).json({ message: 'Access denied. Staff account does not have the required actions.' });
+        return;
+    }
+
+    const { id } = req.params;
+    const { nameEN, nameAR, addressEN, addressAR, googleMapsLink, image } = req.body;
+
+    const updatedCinema = await Cinema.findByIdAndUpdate(id, {
+        nameEN,
+        nameAR,
+        addressEN,
+        addressAR,
+        googleMapsLink,
+        image,
+    }, { after: true });
+
+    if (!updatedCinema) {
+        res.status(404).json({ message: 'Cinema not found.' });
+        return;
+    }
+
+    res.json(updatedCinema);
+});
+
+// DELETE /api/manage/cinemas/:id
+// Delete a cinema by ID
+router.delete('/cinemas/:id', async (req, res) => {
+    const token = req.headers.authorization?.split(' ')[1];
+    const [isStaff, staffAccount] = await checkStaffAndActions(res, token, ['MANAGE_CINEMAS']);
+    if (!isStaff) {
+        res.status(403).json({ message: 'Access denied. Staff account does not have the required actions.' });
+        return;
+    }
+
+    const { id } = req.params;
+
+    const deletedCinema = await Cinema.findByIdAndDelete(id);
+    if (!deletedCinema) {
+        res.status(404).json({ message: 'Cinema not found.' });
+        return;
+    }
+
+    res.json({ message: 'Cinema deleted successfully.' });
+});
+
 export default router;

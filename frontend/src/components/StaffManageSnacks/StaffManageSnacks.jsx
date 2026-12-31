@@ -24,7 +24,6 @@ export default function StaffManageSnacks() {
   const [mode, setMode] = useState(0); // 0: nothing , 1: edit, 2: create
   const [selecetedCategory, setSelectedCategory] = useState(0); // 0 snacks, 1 categories
   const [selectedSCFAIcon, setSelectedSCFAIcon] = useState(faBowlFood); // Default icon for new snack category
-  const [activePoster, setActivePoster] = useState("");
   var { accessToken, setAccessToken } = getAccountContext();
 
   const getSnacksCategories = async () => {

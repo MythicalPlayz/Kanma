@@ -11,6 +11,8 @@ import Booking from "../models/Booking.js";
 import Poster from "../models/Poster.js";
 import Snack from "../models/Snack.js";
 import SnackCategory from "../models/SnackCategory.js";
+import Screen from "../models/Screen.js";
+import ScreenType from "../models/ScreenType.js";
 
 
 const router = express.Router();
@@ -149,7 +151,7 @@ router.put('/posters/:id', async (req, res) => {
         posterImage,
         posterAlt,
         redirectURL,
-    }, { new: true });
+    }, { after: true });
 
     if (!updatedPoster) {
         res.status(404).json({ message: 'Poster not found.' });
@@ -457,6 +459,291 @@ router.delete('/cinemas/:id', async (req, res) => {
     }
 
     res.json({ message: 'Cinema deleted successfully.' });
+});
+
+// 4. Screen, Screen Type, SeatType
+
+// SeatType CRUD operations
+
+// GET /api/manage/seat-types
+// Get all seat types
+router.get('/seat-types', async (req, res) => {
+    const token = req.headers.authorization?.split(' ')[1];
+    const [isStaff, staffAccount] = await checkStaffAndActions(res, token, ['MANAGE_SCREENS']);
+
+    if (!isStaff) {
+        res.status(403).json({ message: 'Access denied. Staff account does not have the required actions.' });
+        return;
+    }
+
+    const seatTypes = await SeatType.find();
+    res.json(seatTypes);
+});
+
+// POST /api/manage/seat-types
+// Create a new seat type
+router.post('/seat-types', async (req, res) => {
+    const token = req.headers.authorization?.split(' ')[1];
+    const [isStaff, staffAccount] = await checkStaffAndActions(res, token, ['MANAGE_SCREENS']);
+    if (!isStaff) {
+        res.status(403).json({ message: 'Access denied. Staff account does not have the required actions.' });
+        return;
+    }
+
+    const { code, nameAR, nameEN, price, seatColor } = req.body;
+
+    const newSeatType = new SeatType({
+        code,
+        nameAR,
+        nameEN,
+        price,
+        seatColor,
+    });
+
+    await newSeatType.save();
+    res.status(201).json(newSeatType);
+});
+
+// PUT /api/manage/seat-types/:id
+// Update a seat type by ID
+router.put('/seat-types/:id', async (req, res) => {
+    const token = req.headers.authorization?.split(' ')[1];
+    const [isStaff, staffAccount] = await checkStaffAndActions(res, token, ['MANAGE_SCREENS']);
+    if (!isStaff) {
+        res.status(403).json({ message: 'Access denied. Staff account does not have the required actions.' });
+        return;
+    }
+
+    const { id } = req.params;
+    const { nameAR, nameEN, price, seatColor } = req.body;
+
+    const updatedSeatType = await SeatType.findByIdAndUpdate(id, {
+        nameAR,
+        nameEN,
+        price,
+        seatColor,
+    }, { after: true });
+
+    if (!updatedSeatType) {
+        res.status(404).json({ message: 'Seat type not found.' });
+        return;
+    }
+
+    res.json(updatedSeatType);
+});
+
+// DELETE /api/manage/seat-types/:id
+// Delete a seat type by ID
+router.delete('/seat-types/:id', async (req, res) => {
+    const token = req.headers.authorization?.split(' ')[1];
+    const [isStaff, staffAccount] = await checkStaffAndActions(res, token, ['MANAGE_SCREENS']);
+    if (!isStaff) {
+        res.status(403).json({ message: 'Access denied. Staff account does not have the required actions.' });
+        return;
+    }
+
+    const { id } = req.params;
+
+    const deletedSeatType = await SeatType.findByIdAndDelete(id);
+    if (!deletedSeatType) {
+        res.status(404).json({ message: 'Seat type not found.' });
+        return;
+    }
+
+    res.json({ message: 'Seat type deleted successfully.' });
+});
+
+// ScreenType CRUD operations
+
+// GET /api/manage/screen-types
+// Get all screen types
+router.get('/screen-types', async (req, res) => {
+    const token = req.headers.authorization?.split(' ')[1];
+    const [isStaff, staffAccount] = await checkStaffAndActions(res, token, ['MANAGE_SCREENS']);
+    if (!isStaff) {
+        res.status(403).json({ message: 'Access denied. Staff account does not have the required actions.' });
+        return;
+    }
+    const screenTypes = await ScreenType.find();
+    res.json(screenTypes);
+});
+
+// POST /api/manage/screen-types
+// Create a new screen type
+router.post('/screen-types', async (req, res) => {
+    const token = req.headers.authorization?.split(' ')[1];
+    const [isStaff, staffAccount] = await checkStaffAndActions(res, token, ['MANAGE_SCREENS']);
+    if (!isStaff) {
+        res.status(403).json({ message: 'Access denied. Staff account does not have the required actions.' });
+        return;
+    }
+    const { code, nameEN, nameAR } = req.body;
+    const newScreenType = new ScreenType({
+        code,
+        nameEN,
+        nameAR,
+    });
+    await newScreenType.save();
+    res.status(201).json(newScreenType);
+});
+
+// PUT /api/manage/screen-types/:id
+// Update a screen type by ID
+router.put('/screen-types/:id', async (req, res) => {
+    const token = req.headers.authorization?.split(' ')[1];
+    const [isStaff, staffAccount] = await checkStaffAndActions(res, token, ['MANAGE_SCREENS']);
+    if (!isStaff) {
+        res.status(403).json({ message: 'Access denied. Staff account does not have the required actions.' });
+        return;
+    }
+
+    const { id } = req.params;
+    const { nameEN, nameAR } = req.body;
+
+    const updatedScreenType = await ScreenType.findByIdAndUpdate(id, {
+        nameEN,
+        nameAR,
+    }, { after: true });
+    if (!updatedScreenType) {
+        res.status(404).json({ message: 'Screen type not found.' });
+        return;
+    }
+    res.json(updatedScreenType);
+});
+
+// DELETE /api/manage/screen-types/:id
+// Delete a screen type by ID
+router.delete('/screen-types/:id', async (req, res) => {
+    const token = req.headers.authorization?.split(' ')[1];
+    const [isStaff, staffAccount] = await checkStaffAndActions(res, token, ['MANAGE_SCREENS']);
+    if (!isStaff) {
+        res.status(403).json({ message: 'Access denied. Staff account does not have the required actions.' });
+        return;
+    }
+
+    const { id } = req.params;
+
+    const deletedScreenType = await ScreenType.findByIdAndDelete(id);
+    if (!deletedScreenType) {
+        res.status(404).json({ message: 'Screen type not found.' });
+        return;
+    }
+
+    res.json({ message: 'Screen type deleted successfully.' });
+});
+
+// Screen CRUD operations
+// this would be different as it would have account restricted to what cinema they are assigned to if
+
+// GET /api/manage/screens
+// Get all screens & cinema(s) assigned to the staff account
+router.get('/screens', async (req, res) => {
+    const token = req.headers.authorization?.split(' ')[1];
+    const [isStaff, staffAccount] = await checkStaffAndActions(res, token, ['MANAGE_SCREENS']);
+    if (!isStaff) {
+        res.status(403).json({ message: 'Access denied. Staff account does not have the required actions.' });
+        return;
+    }
+
+    const assignedCinema = staffAccount.cinemaId;
+
+    const screens = assignedCinema ? await Screen.find({ cinemaId: assignedCinema }) : await Screen.find();
+
+    const cinemas = assignedCinema ? await Cinema.find({ id: assignedCinema }) : await Cinema.find();
+
+    res.json({ screens, cinemas });
+});
+
+// POST /api/manage/screens
+// Create a new screen
+// check if the staff account has access to the cinema they are trying to create the screen for
+router.post('/screens', async (req, res) => {
+    const token = req.headers.authorization?.split(' ')[1];
+    const [isStaff, staffAccount] = await checkStaffAndActions(res, token, ['MANAGE_SCREENS']);
+    if (!isStaff) {
+        res.status(403).json({ message: 'Access denied. Staff account does not have the required actions.' });
+        return;
+    }
+
+    const { code, cinemaId, screenType, nameEN, nameAR, seatLayout } = req.body;
+
+    const assignedCinema = staffAccount.cinemaId;
+
+    if (assignedCinema && assignedCinema !== cinemaId) {
+        res.status(403).json({ message: 'Access denied. Staff account does not have access to this cinema.' });
+        return;
+    }
+
+    const newScreen = new Screen({
+        code,
+        cinemaId,
+        screenType,
+        nameEN,
+        nameAR,
+        seatLayout,
+    });
+
+    await newScreen.save();
+    res.status(201).json(newScreen);
+});
+
+// PUT /api/manage/screens/:id
+// Update a screen by ID
+// again check if the staff account has access to the cinema they are trying to update the screen for
+router.put('/screens/:id', async (req, res) => {
+    const token = req.headers.authorization?.split(' ')[1];
+    const [isStaff, staffAccount] = await checkStaffAndActions(res, token, ['MANAGE_SCREENS']);
+    if (!isStaff) {
+        res.status(403).json({ message: 'Access denied. Staff account does not have the required actions.' });
+        return;
+    }
+    const assignedCinema = staffAccount.cinemaId;
+
+    const { id } = req.params;
+    const { screenType, nameEN, nameAR, seatLayout } = req.body;
+
+    if (assignedCinema && assignedCinema !== cinemaId) {
+        res.status(403).json({ message: 'Access denied. Staff account does not have access to this cinema.' });
+        return;
+    }
+
+    const updatedScreen = await Screen.findByIdAndUpdate(id, {
+        screenType,
+        nameEN,
+        nameAR,
+        seatLayout,
+    }, { after: true });
+
+    res.json(updatedScreen);
+});
+
+// DELETE /api/manage/screens/:id
+// Delete a screen by ID
+// check if the staff account has access to the cinema they are trying to delete the screen for
+router.delete('/screens/:id', async (req, res) => {
+    const token = req.headers.authorization?.split(' ')[1];
+    const [isStaff, staffAccount] = await checkStaffAndActions(res, token, ['MANAGE_SCREENS']);
+    if (!isStaff) {
+        res.status(403).json({ message: 'Access denied. Staff account does not have the required actions.' });
+        return;
+    }
+    const assignedCinema = staffAccount.cinemaId;
+    const { id } = req.params;
+
+    const screenToDelete = await Screen.findById(id);
+
+    if (!screenToDelete) {
+        res.status(404).json({ message: 'Screen not found.' });
+        return;
+    }
+
+    if (assignedCinema && assignedCinema !== screenToDelete.cinemaId) {
+        res.status(403).json({ message: 'Access denied. Staff account does not have access to this cinema.' });
+        return;
+    }
+
+    await Screen.findByIdAndDelete(id);
+    res.json({ message: 'Screen deleted successfully.' });
 });
 
 export default router;

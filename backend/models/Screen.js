@@ -2,11 +2,6 @@ import mongoose from "mongoose";
 import crypto from "crypto";
 
 const screenSchema = new mongoose.Schema({
-    _id: {
-        type: String,
-        default: () => crypto.randomBytes(12).toString("hex"),
-        required: true
-    },
     code: {
         type: String,
         lowercase: true,
